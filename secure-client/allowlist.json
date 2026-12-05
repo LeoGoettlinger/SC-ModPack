@@ -13,6 +13,15 @@
   ],
   "mods": [
     {
+      "id": "secureclientadditions",
+      "name": "Secure Client Additions",
+      "version": "1.1.1",
+      "versionFromJar": true,
+      "sha256": "8eb0fb04a2f9c6abfa81e2b878258e814610da733e089b5a6ece4aa3f9e1eb42",
+      "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.1/secure-client-additions-1.1.1.jar",
+      "target": "secure-client-additions-1.1.1.jar"
+    },
+    {
       "id": "nrc-abstraction",
       "name": "nrc-abstraction",
       "version": "",

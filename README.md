@@ -1,2 +1,159 @@
 # SC-ModPack
-The official Secure Client ModPack Repo! Made by SC!
+
+Das **ModPack-Repo** des NoRisk Clients. Es ist die **Single Source of Truth** fuer die gesamte
+Konfiguration des [Secure Client Additions](https://github.com/LeoGoettlinger/Secure-Client)-Mod.
+
+* Die Mod laedt ihre Konfiguration zur Laufzeit aus diesem Repo.
+* Es gibt **keine lokale Config-Datei** auf dem Client.
+* Der Server hat **keine Config-Datei** - er liest dieselben Dateien wie der Client.
+
+Die vollstaendige Spezifikation steht in [Prompt.md](Prompt.md).
+
+## Struktur
+
+```
+secure-client/
+├── main.json                      # Server-IP, Feature-Schalter, erzwungene Config-Dateien
+├── allowlist.json                 # Erlaubte Mods, Resource Packs, Shader, Agents
+├── allowed-usernames.json         # Benutzernamen ohne Pruefungen
+├── disabled-norisk-functions.json # Zu deaktivierende NoRisk-Module
+├── bans.json                      # Sperren und Deaktivierungen
+├── files/                         # nur Dateien, die es nirgends anders gibt
+└── forced-configs/                # Config-Dateien, die erzwungen werden
+```
+
+## Aktueller Stand
+
+| Datei | Stand |
+|---|---|
+| `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
+| `allowlist.json` | 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
+| `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
+| `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
+| `bans.json` | leer |
+| `files/` | leer - das offizielle Pack besteht nur aus Mods, siehe unten |
+| `forced-configs/` | keine erzwungenen Configs |
+
+`sha256` fehlt bei allen 25 Mods, weil die JARs in der Umgebung des letzten Laufs nicht
+erreichbar waren (`maven.norisk.gg` und `api.modrinth.com` gesperrt). Das ist kein Fehler,
+aber eine Luecke: **ein Eintrag mit `url` wird beim Download gegen `sha256` geprueft** -
+ohne Hash prueft der Client nur ID/Name. Auf einem Rechner mit Netz einmal
+
+```bash
+python3 scripts/generate_allowlist.py
+```
+
+laufen lassen und die Allowlist committen, dann sind Hashes und - falls lesbar - die
+Versionen aus dem `fabric.mod.json` drin.
+
+> **Keine Version aus dem Pack eintragen.** Die Build-IDs aus der Tabelle in `Prompt.md`
+> (`bAZQdGpg`, `26.4.4986007-working+fabric.26.3`) sind IDs des Launchers, nicht
+> Mod-Versionen. Der Client vergleicht `version` mit dem `fabric.mod.json` der installierten
+> Mod - eine Build-ID wuerde als Verletzung gelten und **alle 25 Mods loeschen**. Entweder
+> `version: ""` (dann wird nichts geprueft) oder die Version aus dem JAR zusammen mit
+> `versionFromJar: true`.
+
+## Allowlist erzeugen
+
+Die Allowlist wird **nicht von Hand** gepflegt, sondern aus dem offiziellen NoRisk-Pack erzeugt:
+
+```bash
+python3 scripts/generate_allowlist.py
+```
+
+Das Skript laedt das Pack `norisk-prod` fuer Minecraft **26.3** mit **Fabric** aus
+<https://github.com/NoRiskClient/nrc-configs>, loest je Mod die Download-Adresse auf
+(Maven bei den `nrc-*`-Mods, Modrinth bei den uebrigen) und schreibt
+`secure-client/allowlist.json` mit `url` und `target` je Mod.
+
+Nicht erreichbare Hosts werden uebersprungen, nicht abgebrochen - der Lauf dauert dann
+ein paar Minuten, weil je Adresse erst das Zeitlimit ablaeuft.
+
+Alternativ (oder ohne Netz) liest das Skript eine installierte NoRisk-Instanz:
+
+```bash
+python3 scripts/generate_allowlist.py ~/.local/share/PrismLauncher/instances/noriskclient/new
+```
+
+Nur die Download-Adressen ansehen, ohne etwas zu schreiben:
+
+```bash
+python3 scripts/generate_allowlist.py --no-download
+```
+
+## Warum die Mods nicht im Repo liegen
+
+Die Mods des offiziellen Packs stehen **mit ihrer Adresse** in der Allowlist, nicht als JAR.
+Der Client laedt sie - wie der offizielle Launcher mit seinem `mod_cache` - in
+`<gameDir>/secure-client-additions/cache/mod_cache/` und legt sie von dort in den
+`mods`-Ordner. Vorteile: das Repo bleibt klein, und die Mods sind immer die des offiziellen
+Packs.
+
+Unter `secure-client/files/` landet nur, was es nirgends anders gibt. Das offizielle Pack
+`norisk-prod` besteht **ausschliesslich aus Mods** - es enthaelt **keine** Resource Packs und
+**keine** Shader. Erst ein Lauf mit einem Instanzpfad legt solche Dateien unter `files/` ab.
+
+## Der Client laedt immer alles neu
+
+Fehlt eine erlaubte Datei im Spielverzeichnis oder hat sie einen anderen Inhalt als in der
+Allowlist angegeben, wird sie ersetzt und das Spiel neu gestartet. Nach einem Reset werden
+die Dateien genauso wiederhergestellt.
+
+## Basis-URL
+
+Standardmaessig liest die Mod aus:
+
+```
+https://raw.githubusercontent.com/LeoGoettlinger/SC-ModPack/main/secure-client/
+```
+
+Ueberschreiben laesst sich die Basis-URL auf Client-Seite:
+
+* System-Property: `-Dsecureclientadditions.repoBaseUrl=https://example.com/pfad/`
+* Umgebungsvariable: `SECURECLIENTADDITIONS_REPO_BASE_URL=https://example.com/pfad/`
+* Datei: `<gameDir>/secure-client-additions/repo-url.txt`
+
+`main.json` muss immer unter dem Basis-URL-Pfad liegen und heisst immer `main.json`.
+
+## Wichtige Regeln
+
+* **Nicht gelistete Mods werden entfernt** und das Spiel wird neu gestartet.
+  Ausgenommen sind nur `secureclientadditions`, `fabric-api` und `fabricloader`.
+* Ein Eintrag **ohne** `sha256` erlaubt die Mod, prueft aber nur den Namen.
+* Ein Eintrag **ohne** `version` ignoriert den Versionsvergleich.
+* `blockedKeywords` sperrt Mods immer - auch wenn sie auf der Allowlist stehen.
+* Benutzernamen aus `allowed-usernames.json` werden von **allen** Pruefungen ausgenommen.
+* `restoreMissingFiles` (Standard `true`) laedt erlaubte Dateien nach, wenn sie fehlen oder
+  einen anderen SHA-256 haben.
+* `agents` ist eine **Sonderliste**: ist sie leer, ist **jede** Injection verboten.
+* `Sample_Craft` ist der fest eingetragene Administrator und darf aus
+  `allowed-usernames.json` nicht entfernt werden.
+* Der NoRisk Client ist ein Utility-Client, kein Hack-Client. In
+  `disabled-norisk-functions.json` stehen deshalb **Module** wie `ZoomModule` oder
+  `FreeLookModule`, nicht Cheat-Funktionen. Der Server schaltet sie mit dem Payload der
+  offiziellen [NoRisk Server API](https://docs.norisk.gg) ab.
+
+## Skripte
+
+Die Skripte unter `scripts/` sind **Werkzeug, kein Inhalt**. Sie stammen aus dem Mod-Repo
+<https://github.com/LeoGoettlinger/Secure-Client> und werden hier nur mitgepflegt:
+
+| Skript | Zweck |
+|---|---|
+| `scripts/check_prompt.py` | prueft, dass `Prompt.md` und die Dateien unter `secure-client/` zusammenpassen |
+| `scripts/generate_allowlist.py` | erzeugt `allowlist.json` (und bei einer Instanz `files/`) |
+
+```bash
+python3 scripts/check_prompt.py secure-client --strict   # muss mit "Fehler: 0" enden
+```
+
+`--strict` prueft zusaetzlich die Dateien ausserhalb von `secure-client/` (Skripte, `Prompt.md`).
+Fehlende Hashes meldet der Checker als `WARN`, nicht als Fehler.
+
+## Verweise
+
+* Mod-Repo: <https://github.com/LeoGoettlinger/Secure-Client>
+* NoRisk Client Launcher: <https://github.com/NoRiskClient/noriskclient-launcher>
+* NoRisk Configs (offizielle Packs): <https://github.com/NoRiskClient/nrc-configs>
+* NoRisk Server API: <https://github.com/NoRiskClient/nrc-server-api>
+* Fabric: <https://fabricmc.net/develop/>

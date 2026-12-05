@@ -1,0 +1,162 @@
+{
+  "_comment": [
+    "Allowlist des Secure Client Additions.",
+    "Jeder Eintrag erlaubt eine Mod, ein Resource Pack, einen Shader oder eine Injection.",
+    "Pflichtfelder: 'id' (Fabric-Mod-ID) und/oder 'name' (Anzeigename).",
+    "Optional: 'version' (wird nur geprueft, wenn es gesetzt ist) und 'sha256' (ebenfalls nur, wenn gesetzt).",
+    "Nicht gelistete Mods werden entfernt und das Spiel neu gestartet.",
+    "Die Eintraege sind das offizielle NoRisk-Pack norisk-prod fuer Minecraft 26.3 (Fabric);",
+    "'version' ist die Build-ID aus dem Pack (bei Modrinth die Modrinth-Version-ID).",
+    "sha256 und file werden von scripts/generate_allowlist.py aus den geladenen JARs ergaenzt:",
+    "  python3 scripts/generate_allowlist.py",
+    "Solange sha256 fehlt, prueft der Client nur ID/Name und die Version.",
+    "Ausnahme: 'secureclientadditions', 'fabric-api' und 'fabricloader' sind immer erlaubt.",
+    "Sonderregel fuer 'agents': ist die Liste leer, ist JEDE Injection (java agent) verboten.",
+    "Sonderregel fuer 'resourcePacks' und 'shaders': diese Listen sind aktuell leer, das heisst",
+    "  dass diese Kategorien nicht geprueft werden. Trage dort die erlaubten Dateien ein."
+  ],
+  "mods": [
+    {
+      "id": "nrc-abstraction",
+      "name": "nrc-abstraction",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-animations",
+      "name": "nrc-animations",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-client",
+      "name": "nrc-client",
+      "version": "26.4.4987138-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-compat",
+      "name": "nrc-compat",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-cosmetics",
+      "name": "nrc-cosmetics",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-friends",
+      "name": "nrc-friends",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-mcreal",
+      "name": "nrc-mcreal",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-minigames",
+      "name": "nrc-minigames",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-owolib",
+      "name": "nrc-owolib",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "nrc-voicechat",
+      "name": "nrc-voicechat",
+      "version": "26.4.4986007-working+fabric.26.3"
+    },
+    {
+      "id": "sodium",
+      "name": "Sodium",
+      "version": "bAZQdGpg"
+    },
+    {
+      "id": "fabric-language-kotlin",
+      "name": "Fabric Language Kotlin",
+      "version": "SKW1BTL3"
+    },
+    {
+      "id": "fabric-api",
+      "name": "Fabric API",
+      "version": "LEklt8GT"
+    },
+    {
+      "id": "immediatelyfast",
+      "name": "ImmediatelyFast",
+      "version": "3MP9UR23"
+    },
+    {
+      "id": "entityculling",
+      "name": "Entity Culling",
+      "version": "X1g3VhTx"
+    },
+    {
+      "id": "ferrite-core",
+      "name": "FerriteCore",
+      "version": "d5ddUdiB"
+    },
+    {
+      "id": "lithium",
+      "name": "Lithium",
+      "version": "xS0Q8LSi"
+    },
+    {
+      "id": "cloth-config",
+      "name": "Cloth Config API",
+      "version": "fg2uyxOW"
+    },
+    {
+      "id": "moreculling",
+      "name": "MoreCulling",
+      "version": "t7vAlfgO"
+    },
+    {
+      "id": "simple-voice-chat",
+      "name": "Simple Voice Chat",
+      "version": "OLnMVWXy"
+    },
+    {
+      "id": "modmenu",
+      "name": "Mod Menu",
+      "version": "kyy7dbrZ"
+    },
+    {
+      "id": "3dskinlayers",
+      "name": "3D Skin Layers",
+      "version": "gjM2TO0L"
+    },
+    {
+      "id": "shulkerboxtooltip",
+      "name": "Shulker Box Tooltip",
+      "version": "Cj9VEeGt"
+    },
+    {
+      "id": "waveycapes",
+      "name": "WaveyCapes",
+      "version": "HzJI5xeL"
+    },
+    {
+      "id": "appleskin",
+      "name": "AppleSkin",
+      "version": "PHjDtQay"
+    }
+  ],
+  "resourcePacks": [],
+  "shaders": [],
+  "agents": [],
+  "blockedKeywords": [
+    "wurst",
+    "liquidbounce",
+    "meteorclient",
+    "inertia",
+    "bleach",
+    "freya",
+    "flarial",
+    "arisada",
+    "toxicity",
+    "autoclicker",
+    "kill aura"
+  ],
+  "restoreMissingFiles": true
+}

@@ -46,7 +46,8 @@ SC-ModPack/
 ├── Prompt.md                        # dieses Dokument
 ├── scripts/
 │   ├── check_prompt.py              # prueft, dass die Dateien zu dieser Prompt passen
-│   └── generate_allowlist.py        # erzeugt die Allowlist aus dem offiziellen NoRisk-Pack
+│   ├── generate_allowlist.py        # erzeugt die Allowlist aus dem offiziellen NoRisk-Pack
+│   └── update_modpack.py            # erzeugt die Allowlist und committet das ModPack
 └── secure-client/
     ├── main.json                    # Hauptkonfiguration
     ├── allowlist.json               # Allowlist
@@ -185,6 +186,118 @@ Alle Pfade sind **relativ** zu `secure-client/`.
 }
 ```
 
+### Die Allowlist erzeugen
+
+`scripts/generate_allowlist.py` hat zwei Wege:
+
+```bash
+# 1. Das offizielle NoRisk-Pack: nur die Mods, jede mit ihrer Adresse
+python3 scripts/generate_allowlist.py
+
+# 2. Eine installierte Instanz: Mods, Resource Packs und Shader
+python3 scripts/generate_allowlist.py ~/.local/share/PrismLauncher/instances/noriskclient/new
+```
+
+Fuer das ModPack-Repo gibt es `scripts/update_modpack.py`. Das Skript erzeugt die
+Allowlist, legt die Artefakte ab, prueft das Ergebnis und committet - **gepusht wird
+nicht**:
+
+```bash
+python3 scripts/update_modpack.py ~/.local/share/PrismLauncher/instances/noriskclient/new /pfad/zu/SC-ModPack
+```
+
+Zwei Wege sind wichtig:
+
+* Der Eintrag der Mod selbst wird **nicht** vom Generator erzeugt - der Generator sieht
+  nur die lokale Instanz und kennt die Release-Adresse nicht. Das Skript uebernimmt den
+  Eintrag aus der bisherigen Allowlist und holt die Adresse aus dem Release, wenn sie
+  fehlt. Ohne diese Adresse kann sich der Client nicht aktualisieren.
+* Das Skript fasst `allowed-usernames.json`, `bans.json`,
+  `disabled-norisk-functions.json` und `forced-configs/` nicht an - die gehoeren dem
+  Betreiber, nicht dem Build.
+
+**Weg 1 - das offizielle Pack.** Das Pack `norisk-prod` besteht **ausschliesslich aus Mods**.
+Es enthaelt keine Resource Packs und keine Shader. Beim offiziellen Launcher liegen die
+beiden pro Instanz in `resourcepacks/` und `shaderpacks/` und gehoeren dem Benutzer, nicht
+dem Pack. Der Generator loest fuer jede Mod die Download-Adresse auf und schreibt sie in die
+Allowlist; die JARs bleiben im Cache und werden **nicht** ins Repo gelegt.
+
+**Weg 2 - eine installierte Instanz.** Der Generator liest `mods/`, `resourcepacks/` und
+`shaderpacks/` der Instanz. Resource Packs und Shader gibt es nirgends sonst, deshalb legt er
+sie unter `secure-client/files/` ab und die Allowlist verweist mit `file` darauf. Die Mods
+bekommen ihre ID, ihren Namen und ihre Version aus dem `fabric.mod.json` der JAR und ihren
+SHA-256 aus der Datei.
+
+Beide Wege kann man mischen: die Mods des offiziellen Packs behalten ihre Adresse, eigene
+Resource Packs und Shader kommen aus der Instanz dazu.
+
+### Was der Checker verlangt
+
+* Jede gesetzte `version` einer Mod muss aus dem `fabric.mod.json` stammen und ist dann mit
+  `"versionFromJar": true` markiert. Eine Build-ID des offiziellen Launchers gehoert **nicht**
+  in das Feld `version`.
+* Jeder Eintrag mit `file` verweist auf eine Datei, die wirklich im ModPack liegt. Fehlt sie,
+  meldet der Checker einen Fehler.
+* Die Mods in der Allowlist muessen genau den Mods entsprechen, die in der Tabelle
+  *Die Mods des offiziellen Produktionspacks* stehen. **Eigene Mods** muessen dort also
+  eingetragen werden. **Resource Packs und Shader** sind davon nicht betroffen - die kann
+  man frei ergaenzen.
+
+### Die Mod aktualisiert sich selbst
+
+Die Allowlist darf die **Mod selbst** benennen. Dann aktualisiert sich der Client von der
+Adresse aus der Allowlist:
+
+```json
+{
+  "id": "secureclientadditions",
+  "name": "Secure Client Additions",
+  "version": "1.1.1",
+  "sha256": "8eb0fb04a2f9c6abfa81e2b878258e814610da733e089b5a6ece4aa3f9e1eb42",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.1/secure-client-additions-1.1.1.jar",
+  "target": "secure-client-additions-1.1.1.jar"
+}
+```
+
+So funktioniert es:
+
+* Die Mod liest ihren eigenen Eintrag und vergleicht die `version` mit der laufenden Version.
+  Sind sie gleich, passiert nichts. Sind sie verschieden, gewinnt die Version aus der
+  Allowlist - der Administrator entscheidet also, welche Version die Spieler bekommen.
+* Die Datei wird von der `url` (oder aus `files/`) geholt und gegen die `sha256` geprueft.
+  Passt der Hash nicht, wird sie **nicht** installiert.
+* Die neue Datei ersetzt die JAR der laufenden Mod, danach startet das Spiel neu. Die neue
+  Version wird beim nächsten Start verwendet.
+* Aktualisiert wird nur eine Mod, die im `mods`-Ordner des Spiels liegt. Eine Mod aus einer
+  Entwicklungsumgebung wird nie angefasst.
+* Ist die JAR gesperrt (Windows), wird die alte zuerst geloescht. Das Spiel liest die JAR nur
+  beim Start, deshalb ist das unproblematisch.
+
+**Wichtig:** Ein Client ohne die Mod kann das ModPack nicht lesen und die Mod deshalb nicht
+selbst nachladen. Die **erste** Installation bleibt immer eine Handarbeit - danach laeuft
+alles ueber die Allowlist.
+
+Damit die Aktualisierung funktioniert, muss die `version` in der Allowlist die echte Version
+der Mod sein (sie steht im `fabric.mod.json` der JAR). Eine Build-ID des Launchers waere
+falsch - sie wuerde einen Update ausloesen, der nichts aendert.
+
+### Eine neue Version der Mod
+
+Kommt eine neue Version der Mod heraus, wandern **drei** Felder im Eintrag mit: die
+`version`, der `sha256` und die `url` samt `target`. Der Hash gehoert immer zu genau
+einer Version - ein Hash passt nicht zu einer anderen.
+
+Die Werte stehen im Release:
+
+```bash
+gh api repos/LeoGoettlinger/Secure-Client/releases/latest \
+  --jq '.tag_name, (.assets[] | .name + " " + .digest + " " + .browser_download_url)'
+```
+
+Der Generator kann das nicht von allein - er sieht nur die lokale Instanz und kennt die
+Release-Adresse nicht. `scripts/update_modpack.py` uebernimmt den Eintrag aus der
+bisherigen Allowlist und holt die fehlenden Angaben ueber die GitHub-API.
+
 ### Regeln der Allowlist
 
 * **Jedes Feld ist optional.** Ein Eintrag darf nur aus `name` bestehen.
@@ -301,12 +414,24 @@ entfernt werden. Weitere Ausnahmen duerfen ergaenzt werden.
 
 Diese Benutzernamen werden von **allen** Pruefungen und Blockaden ausgenommen:
 
-* keine Allowlist-Pruefung,
+* keine Allowlist-Pruefung (Mods, Shader, Resource Packs),
+* keine Injection-Pruefung,
 * kein Reset, kein Neustart,
-* kein Ban-/Deaktivierungs-Screen,
-* der Server entfernt sie **nicht**, auch wenn sie keine Mod installiert haben.
+* kein Ban- und kein Deaktivierungs-Screen - weder der Server schickt ihn, noch zeigt
+  der Client ihn,
+* der Server entfernt sie **nicht**, auch wenn sie keine Mod installiert haben,
+* die NoRisk-Module dieser Spieler werden **nicht** abgeschaltet.
 
 Der Vergleich ist case-insensitiv.
+
+**Nicht** von der Ausnahme erfasst sind drei Dinge, weil sie keine Pruefungen sind:
+
+* `/sc close <Spieler>` - der Server kann das Spiel auch eines ausgenommenen Spielers
+  schliessen, das ist eine Handlung des Admins und keine automatische Pruefung.
+* Die erzwungenen Config-Dateien aus `forced-configs/` - sie werden bei jedem Start des
+  Clients geschrieben, unabhaengig vom Benutzernamen.
+* Das Wiederherstellen der erlaubten Dateien aus `files/` - es laeuft, sobald die
+  Konfiguration geladen wurde, ebenfalls unabhaengig vom Benutzernamen.
 
 ---
 
@@ -551,6 +676,8 @@ Die Datei `main.json` muss immer unter dem Basis-URL-Pfad liegen und heisst imme
     <https://github.com/LeoGoettlinger/Secure-Client/blob/main/scripts/check_prompt.py>
   * `scripts/generate_allowlist.py`:
     <https://github.com/LeoGoettlinger/Secure-Client/blob/main/scripts/generate_allowlist.py>
+  * `scripts/update_modpack.py`:
+    <https://github.com/LeoGoettlinger/Secure-Client/blob/main/scripts/update_modpack.py>
   * alle Beispiel-Dateien zusammen als Patch:
     <https://github.com/LeoGoettlinger/Secure-Client/raw/main/docs/sc-modpack.patch>
 

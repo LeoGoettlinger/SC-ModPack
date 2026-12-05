@@ -27,15 +27,16 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
+| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.1, mit `url` + `sha256`) und die 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
 | `bans.json` | leer |
 | `files/` | leer - das offizielle Pack besteht nur aus Mods, siehe unten |
 | `forced-configs/` | keine erzwungenen Configs |
 
-`sha256` fehlt bei allen 25 Mods, weil die JARs in der Umgebung des letzten Laufs nicht
-erreichbar waren (`maven.norisk.gg` und `api.modrinth.com` gesperrt). Das ist kein Fehler,
+`sha256` fehlt bei den 25 NoRisk-Mods (nur die Mod selbst hat einen), weil die JARs in der
+Umgebung des letzten Laufs nicht erreichbar waren (`maven.norisk.gg` und `api.modrinth.com`
+gesperrt). Das ist kein Fehler,
 aber eine Luecke: **ein Eintrag mit `url` wird beim Download gegen `sha256` geprueft** -
 ohne Hash prueft der Client nur ID/Name. Auf einem Rechner mit Netz einmal
 
@@ -52,6 +53,39 @@ Versionen aus dem `fabric.mod.json` drin.
 > Mod - eine Build-ID wuerde als Verletzung gelten und **alle 25 Mods loeschen**. Entweder
 > `version: ""` (dann wird nichts geprueft) oder die Version aus dem JAR zusammen mit
 > `versionFromJar: true`.
+
+## Die Mod aktualisiert sich selbst
+
+Seit **1.1.0** laedt sich Secure Client Additions aus diesem Repo selbst nach. Dafuer steht
+die Mod als **erster** Eintrag in `secure-client/allowlist.json`:
+
+```json
+{
+  "id": "secureclientadditions",
+  "name": "Secure Client Additions",
+  "version": "1.1.1",
+  "versionFromJar": true,
+  "sha256": "8eb0fb04a2f9c6abfa81e2b878258e814610da733e089b5a6ece4aa3f9e1eb42",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.1/secure-client-additions-1.1.1.jar",
+  "target": "secure-client-additions-1.1.1.jar"
+}
+```
+
+Der Client vergleicht `version` mit der laufenden Version. Gleich = nichts passiert.
+Verschieden = er holt die Datei von `url`, prueft sie gegen `sha256` und ersetzt die JAR.
+Danach startet das Spiel neu.
+
+**Bei einem neuen Release** muessen `version`, `sha256` und `url` zusammen passen. Den Hash
+liefert die GitHub-API (ohne Tag immer das juengste Release):
+
+```bash
+gh api repos/LeoGoettlinger/Secure-Client/releases/latest \
+  --jq '.assets[] | .name + " " + .digest'
+```
+
+Ein Hash passt immer nur zu **einer** Version - mit dem Hash eines alten Releases verwirft
+der Client die Datei und macht kein Update. `scripts/update_modpack.py` pflegt den Eintrag
+automatisch.
 
 ## Allowlist erzeugen
 
@@ -142,6 +176,7 @@ Die Skripte unter `scripts/` sind **Werkzeug, kein Inhalt**. Sie stammen aus dem
 |---|---|
 | `scripts/check_prompt.py` | prueft, dass `Prompt.md` und die Dateien unter `secure-client/` zusammenpassen |
 | `scripts/generate_allowlist.py` | erzeugt `allowlist.json` (und bei einer Instanz `files/`) |
+| `scripts/update_modpack.py` | alles in einem Schritt: Allowlist erzeugen, pruefen, committen |
 
 ```bash
 python3 scripts/check_prompt.py secure-client --strict   # muss mit "Fehler: 0" enden
@@ -149,6 +184,16 @@ python3 scripts/check_prompt.py secure-client --strict   # muss mit "Fehler: 0" 
 
 `--strict` prueft zusaetzlich die Dateien ausserhalb von `secure-client/` (Skripte, `Prompt.md`).
 Fehlende Hashes meldet der Checker als `WARN`, nicht als Fehler.
+
+Alles in einem Schritt aus einer installierten Instanz (committet, pusht **nicht**):
+
+```bash
+python3 scripts/update_modpack.py /pfad/zu/deiner/Instanz .
+python3 scripts/update_modpack.py /pfad/zu/deiner/Instanz . --dry-run   # nur zeigen
+```
+
+Das Skript fasst `allowed-usernames.json`, `bans.json`, `disabled-norisk-functions.json`
+und `forced-configs/` **nicht** an - die gehoeren dem Betreiber.
 
 ## Verweise
 

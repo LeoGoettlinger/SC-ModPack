@@ -27,7 +27,7 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.1, mit `url` + `sha256`) und die 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
+| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.3, mit `url` + `sha256`) und die 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
 | `bans.json` | leer |
@@ -36,16 +36,16 @@ secure-client/
 
 `sha256` fehlt bei den 25 NoRisk-Mods (nur die Mod selbst hat einen), weil die JARs in der
 Umgebung des letzten Laufs nicht erreichbar waren (`maven.norisk.gg` und `api.modrinth.com`
-gesperrt). Das ist kein Fehler,
-aber eine Luecke: **ein Eintrag mit `url` wird beim Download gegen `sha256` geprueft** -
-ohne Hash prueft der Client nur ID/Name. Auf einem Rechner mit Netz einmal
+gesperrt). Seit Mod-Version 1.1.3 hat das eine Folge: **ein Eintrag ohne Hash wird nicht
+heruntergeladen** - die Datei waere sonst ungeprueft im Spiel. Die 25 Eintraege sind damit
+derzeit wirkungslos (sie zeigen nur, was geholt werden *soll*), aber nicht schaedlich.
+Sobald die echten JARs unter `secure-client/files/mods/` liegen, traegt der Generator die
+Hashes ein und die Eintraege werden wieder wirksam.
 
-```bash
-python3 scripts/generate_allowlist.py
-```
-
-laufen lassen und die Allowlist committen, dann sind Hashes und - falls lesbar - die
-Versionen aus dem `fabric.mod.json` drin.
+> **Warum das dringend war:** Auf `main` stand hier noch `1.1.1`. Ein Client auf 1.1.3 haette
+> sich damit auf die alte JAR **zurueckgestuft** - und genau die konnte sich beim
+> Selbst-Update selbst loeschen. Die Allowlist nennt die Version, die der Client haben soll,
+> nicht umgekehrt.
 
 > **Keine Version aus dem Pack eintragen.** Die Build-IDs aus der Tabelle in `Prompt.md`
 > (`bAZQdGpg`, `26.4.4986007-working+fabric.26.3`) sind IDs des Launchers, nicht
@@ -63,11 +63,11 @@ die Mod als **erster** Eintrag in `secure-client/allowlist.json`:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "versionFromJar": true,
-  "sha256": "8eb0fb04a2f9c6abfa81e2b878258e814610da733e089b5a6ece4aa3f9e1eb42",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.1/secure-client-additions-1.1.1.jar",
-  "target": "secure-client-additions-1.1.1.jar"
+  "sha256": "d85d77744ec62facdab54b1119677f52d4aa896170f73da1a2a8acaadc107480",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.3/secure-client-additions-1.1.3.jar",
+  "target": "secure-client-additions-1.1.3.jar"
 }
 ```
 
@@ -80,8 +80,11 @@ liefert die GitHub-API (ohne Tag immer das juengste Release):
 
 ```bash
 gh api repos/LeoGoettlinger/Secure-Client/releases/latest \
-  --jq '.assets[] | .name + " " + .digest'
+  --jq '.tag_name, (.assets[] | .name + " " + .digest + " " + .browser_download_url)'
 ```
+
+**Der Hash muss zur Version passen** - jeder Release hat seinen eigenen. Ein Hash eines
+anderen Releases fuehrt dazu, dass der Client die Datei verwirft und gar kein Update macht.
 
 Ein Hash passt immer nur zu **einer** Version - mit dem Hash eines alten Releases verwirft
 der Client die Datei und macht kein Update. `scripts/update_modpack.py` pflegt den Eintrag

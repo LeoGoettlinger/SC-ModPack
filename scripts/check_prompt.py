@@ -65,6 +65,11 @@ def main() -> int:
         print(f"FEHL  {modpack} enthaelt keine main.json")
         return 1
 
+    # Ein Test-Repository ist kein ausgeliefertes ModPack: es hat eigene Mods
+    # und eine eigene Konfiguration. Der Vergleich mit der Prompt.md gilt nur
+    # fuer das echte ModPack.
+    test_repository = (modpack / "TEST-Repository").is_file()
+
     prompt = PROMPT.read_text(encoding="utf-8")
 
     # 1. every json file of the mod pack is valid
@@ -84,7 +89,7 @@ def main() -> int:
     example = re.search(r"## 3\. `main\.json`.*?```json\n(.*?)\n```", prompt, re.S)
     check(example is not None, "das Beispiel fuer main.json ist vorhanden")
 
-    if example:
+    if example and not test_repository:
         parsed = json.loads(example.group(1))
 
         # Die Adresse ist der einzige Wert, der vom Deployment abhaengt: im Beispiel
@@ -104,6 +109,66 @@ def main() -> int:
               "deactivation ist identisch")
         check(parsed.get("forcedConfigFiles") == main_json.get("forcedConfigFiles"),
               "forcedConfigFiles sind identisch")
+
+    # 2b. the example of the mod itself has to match the allow list
+    #
+    # Die Prompt.md zeigt, wie der Eintrag fuer die Mod selbst aussieht. Steht
+    # dort ein Hash, der nicht zur Allowlist gehoert, dann traegt der naechste
+    # Agent den falschen Hash ein - und der Client verwirft die Datei, weil der
+    # Hash nicht passt. Genau das ist einmal passiert: der Hash in der
+    # Dokumentation gehoerte zu einer aelteren Version.
+    selbst_beispiel = re.search(r"### Die Mod aktualisiert sich selbst.*?```json\n(.*?)\n```",
+                                 prompt, re.S)
+    check(selbst_beispiel is not None, "das Beispiel fuer den Eintrag der Mod ist vorhanden")
+
+    if selbst_beispiel:
+        try:
+            beispiel = json.loads(selbst_beispiel.group(1))
+        except ValueError as error:
+            check(False, "das Beispiel fuer den Eintrag der Mod ist gueltiges JSON: " + str(error))
+            beispiel = None
+
+        if beispiel is not None:
+            eintrag = next((entry for entry in allowlist.get("mods", [])
+                            if entry.get("id") == "secureclientadditions"), None)
+
+            if eintrag is None:
+                # Ohne Eintrag fuer die Mod kann sie sich nicht aktualisieren. Das
+                # ist erlaubt - dann steht aber auch kein Beispiel in der Prompt.md.
+                # Im Test-Repository ist es so gewollt: dort soll sich die Mod nicht
+                # selbst aktualisieren.
+                if not test_repository:
+                    check(False,
+                          "die Allowlist nennt die Mod selbst "
+                          "(sonst kann sie sich nicht aktualisieren)")
+            else:
+                for feld in ("version", "sha256", "url", "target"):
+                    check(beispiel.get(feld) == eintrag.get(feld),
+                          f"das Beispiel der Mod stimmt mit der Allowlist ueberein: {feld} "
+                          f"(Beispiel {beispiel.get(feld)!r}, Allowlist {eintrag.get(feld)!r})")
+
+    # 2c. the patch of the mod repo has to carry the same hash
+    #
+    # Der Patch liegt im Mod-Repo unter docs/sc-modpack.patch. Er bringt das
+    # ModPack auf den Stand der Allowlist. Traegt er einen anderen Hash als die
+    # Allowlist, traegt der naechste Agent den falschen Hash ein - und der
+    # Client verwirft die Datei, weil der Hash nicht passt.
+    patch = ROOT / "docs" / "sc-modpack.patch"
+
+    if patch.is_file():
+        inhalt = patch.read_text(encoding="utf-8")
+        eintrag = next((e for e in allowlist.get("mods", [])
+                        if e.get("id") == "secureclientadditions"), None)
+
+        if eintrag is not None and eintrag.get("sha256"):
+            hash_ = eintrag["sha256"]
+            hinzugefuegt = re.findall(r'^\+\s*"sha256":\s*"([0-9a-f]{64})"', inhalt, re.M)
+            entfernt = re.findall(r'^-\s*"sha256":\s*"([0-9a-f]{64})"', inhalt, re.M)
+
+            check(hash_ in hinzugefuegt,
+                  f"der Patch traegt den Hash der Allowlist: {hash_}")
+            check(hash_ not in entfernt,
+                  "der Patch entfernt den Hash der Allowlist nicht")
 
     # 3. every forced config file and every file of the allowlist has to exist
     for forced in main_json.get("forcedConfigFiles", []):
@@ -128,10 +193,28 @@ def main() -> int:
                 check(entry["url"].startswith("https://"),
                       f"Allowlist-Adresse ist sicher: {kind}/{name}")
 
-                if not entry.get("sha256"):
-                    print(f"WARN  Allowlist-Eintrag ohne Hash: {kind}/{name} "
-                          f"- bitte scripts/generate_allowlist.py laufen lassen")
-                    warnings.append(f"{kind}/{name}")
+            # Der Client laedt eine Datei nur, wenn die Allowlist ihren SHA-256 nennt.
+            # Ohne Hash wird die Datei nicht geladen - der Eintrag waere damit
+            # wirkungslos.
+            #
+            # Eine Datei im ModPack kann immer gehasht werden - das ist ein Fehler.
+            # Eine Datei von einem fremden Server braucht die JAR, um den Hash zu
+            # bekommen. Das ist eine Warnung: der Hash kommt nach, sobald die JAR
+            # einmal vorliegt.
+            if entry.get("file") and not entry.get("sha256") and not test_repository:
+                # Im Test-Repository ist genau das gewollt: eine Datei ohne Hash,
+                # die der Client nicht laden darf.
+                check(False,
+                      f"Allowlist-Datei ohne Hash: {kind}/{name} ({entry['file']}) "
+                      f"- bitte scripts/generate_allowlist.py laufen lassen")
+
+            if entry.get("url") and not entry.get("sha256"):
+                message = (f"Allowlist-Eintrag ohne Hash: {kind}/{name} "
+                           f"- der Client laedt die Datei nicht, ohne SHA-256 "
+                           f"(bitte scripts/generate_allowlist.py laufen lassen)")
+
+                print(f"WARN  {message}")
+                warnings.append(f"{kind}/{name}")
 
             if entry.get("file"):
                 check((modpack / entry["file"]).is_file(),
@@ -207,7 +290,7 @@ def main() -> int:
                             prompt, re.S)
     check(pack_table is not None, "die Tabelle der Produktionsmods ist vorhanden")
 
-    if pack_table:
+    if pack_table and not test_repository:
         documented = set(re.findall(r"\| `([a-z0-9-]+)` \|", pack_table.group(1)))
         allowed = {entry.get("id") for entry in allowlist.get("mods", [])}
 

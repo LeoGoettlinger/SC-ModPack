@@ -8,8 +8,12 @@
     "Die SHA-256 Werte mit 'sha256sum <datei>' aus dem NoRisk Profil ermitteln und hier eintragen.",
     "Ausnahme: 'secureclientadditions', 'fabric-api' und 'fabricloader' sind immer erlaubt.",
     "Sonderregel fuer 'agents': ist die Liste leer, ist JEDE Injection (java agent) verboten.",
-    "Sonderregel fuer 'resourcePacks' und 'shaders': diese Listen sind aktuell leer, das heisst",
-    "  dass diese Kategorien nicht geprueft werden. Trage dort die erlaubten Dateien ein."
+    "Sonderregel fuer 'resourcePacks' und 'shaders': diese Listen sind ABSICHTLICH leer.",
+    "  Mit einem Eintrag wird die Liste zur Positivliste: alles, was nicht draufsteht, gilt als",
+    "  Verletzung. Leer heisst: die Kategorie wird nicht geprueft, jeder behaelt seine Shader.",
+    "  Das offizielle Pack norisk-prod besteht nur aus Mods und enthaelt weder Packs noch Shader.",
+    "blockedKeywords wirkt als Substring auf id und name einer Mod - nur eindeutige Clientnamen",
+    "  eintragen, sonst treffen kurze Woerter normale Mods."
   ],
   "mods": [
     {
@@ -90,6 +94,20 @@
       "version": "",
       "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-voicechat/26.4.4986007-working+fabric.26.3/nrc-voicechat-26.4.4986007-working+fabric.26.3.jar",
       "target": "nrc-voicechat-26.4.4986007-working+fabric.26.3.jar"
+    },
+    {
+      "id": "nrc-mini",
+      "name": "nrc-mini",
+      "version": "",
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-mini/26.4.5916041-working+fabric.26.3/nrc-mini-26.4.5916041-working+fabric.26.3.jar",
+      "target": "nrc-mini-26.4.5916041-working+fabric.26.3.jar"
+    },
+    {
+      "id": "nrc-standalone",
+      "name": "nrc-standalone",
+      "version": "",
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-standalone/26.4.5916041-working+fabric.26.3/nrc-standalone-26.4.5916041-working+fabric.26.3.jar",
+      "target": "nrc-standalone-26.4.5916041-working+fabric.26.3.jar"
     },
     {
       "id": "sodium",
@@ -210,6 +228,7 @@
     "flarial",
     "arisada",
     "toxicity",
+    "doomsday",
     "autoclicker",
     "kill aura"
   ],

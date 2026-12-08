@@ -27,7 +27,7 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.3, mit `url` + `sha256`) und die 25 Mods des offiziellen Packs `norisk-prod` (MC 26.3 / Fabric), alle mit `url` |
+| `allowlist.json` | 28 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.3, mit `url` + `sha256`), die 25 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url` |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
 | `bans.json` | leer |
@@ -159,6 +159,14 @@ Ueberschreiben laesst sich die Basis-URL auf Client-Seite:
 * Ein Eintrag **ohne** `sha256` erlaubt die Mod, prueft aber nur den Namen.
 * Ein Eintrag **ohne** `version` ignoriert den Versionsvergleich.
 * `blockedKeywords` sperrt Mods immer - auch wenn sie auf der Allowlist stehen.
+  Der Vergleich ist ein **Substring** auf ID und Name (normalisiert, ohne Leerzeichen und
+  Bindestriche). Deshalb stehen dort nur eindeutige Clientnamen - ein kurzes oder
+  allgemeines Wort wuerde normale Mods mitreffen.
+* `resourcePacks` und `shaders` sind **absichtlich leer**: damit wird die Kategorie nicht
+  geprueft und jeder Spieler behaelt seine Shader und Texture Packs. Mit einem Eintrag wird
+  die Liste zur Positivliste - alles andere gilt dann als Verletzung. Das offizielle Pack
+  besteht nur aus Mods und enthaelt weder Packs noch Shader.
+* `agents` ist eine **Sonderliste**: ist sie leer, ist **jede** Injection verboten.
 * Benutzernamen aus `allowed-usernames.json` werden von **allen** Pruefungen ausgenommen.
 * `restoreMissingFiles` (Standard `true`) laedt erlaubte Dateien nach, wenn sie fehlen oder
   einen anderen SHA-256 haben.

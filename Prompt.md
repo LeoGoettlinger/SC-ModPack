@@ -395,7 +395,8 @@ wenn sich der Hash bei jedem Update aendert - dann aber muss `version` stimmen.
 
 Die Allowlist des Produktionspacks (`norisk-prod` aus
 <https://github.com/NoRiskClient/nrc-configs>) besteht fuer **Minecraft 26.3 mit Fabric**
-aus genau diesen 25 Mods:
+aus genau diesen 25 Mods (dazu kommen die Mod selbst und die beiden Nightly-Mods, siehe
+unten):
 
 | Mod-ID | Anzeigename | Quelle | Build im Pack |
 | --- | --- | --- | --- |
@@ -409,6 +410,8 @@ aus genau diesen 25 Mods:
 | `nrc-minigames` | nrc-minigames | norisk | `26.4.4986007-working+fabric.26.3` |
 | `nrc-owolib` | nrc-owolib | norisk | `26.4.4986007-working+fabric.26.3` |
 | `nrc-voicechat` | nrc-voicechat | norisk | `26.4.4986007-working+fabric.26.3` |
+| `nrc-mini` | nrc-mini | norisk | `26.4.5916041-working+fabric.26.3` |
+| `nrc-standalone` | nrc-standalone | norisk | `26.4.5916041-working+fabric.26.3` |
 | `sodium` | Sodium | modrinth | `bAZQdGpg` |
 | `fabric-language-kotlin` | Fabric Language Kotlin | modrinth | `SKW1BTL3` |
 | `fabric-api` | Fabric API | modrinth | `LEklt8GT` |
@@ -427,6 +430,14 @@ aus genau diesen 25 Mods:
 
 Die Mods `nrc-mixin-bootstrap` und `optifine` gehoeren zwar zum Pack, gibt es aber nur fuer
 Minecraft 1.7.10 bis 1.12.2 - fuer 26.3 sind sie nicht relevant.
+
+Die Mods `nrc-mini` und `nrc-standalone` gehoeren zu den Packs `noriskclient-mini`
+beziehungsweise `noriskclient-standalone`, die jeweils nur diese eine Mod installieren.
+Beide sind offizielle NoRisk-Mods und stehen deshalb in derselben Tabelle - sonst wuerde ein
+Spieler mit einem dieser Packs seine Mod als Verletzung gemeldet bekommen.
+
+Ein Eintrag ohne `sha256` wird nach Name und ID akzeptiert - genau das haelt diese beiden
+Mods (wie die 25 des Produktionspacks) am Leben, solange die Hashes fehlen.
 
 Die IDs und Anzeigenamen sind die aus dem offiziellen Pack. Die Spalte `Build` ist die
 Version, die der offizielle Launcher fuer diese Minecraft-Version benutzt. Bei den Mods von

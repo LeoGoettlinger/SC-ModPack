@@ -346,6 +346,46 @@ bisherigen Allowlist und holt die fehlenden Angaben ueber die GitHub-API.
 * **`restoreMissingFiles`** - wenn `true`, laedt die Mod erlaubte Dateien aus `files/` nach,
   falls sie fehlen oder einen anderen Hash haben.
 
+### Agenten und Injektionen
+
+Die Liste `agents` ist die einzige Stelle, an der ein Java-Agent erlaubt werden kann. Ein
+Eintrag erlaubt den Agenten, wenn sein **Dateiname** zum `name` passt; mit `sha256` wird
+zusaetzlich die Datei selbst geprueft.
+
+Der Client prueft mehr als nur die Agenten:
+
+* **Agenten** aus `-javaagent:`, `-agentpath:` und `-agentlib:`.
+* **JVM-Injektionen**: `-Xbootclasspath`, `--patch-module`, `-Djava.system.class.loader=`,
+  `-Djava.security.manager=`, `-XX:OnError=`, `-XX:OnOutOfMemoryError=`, `-Dlog4j2.configurationFile=`
+  sowie Optionen aus den Umgebungsvariablen `JDK_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS` und
+  `_JAVA_OPTIONS`.
+* **Klassenpfad-Eintraege** aus `CLASSPATH`, die im Spielverzeichnis liegen.
+
+Diese Injektionen lassen sich nicht aus einer Datei entfernen - sie stehen in der Kommandozeile
+oder in der Umgebung. Deshalb **stoppt das Spiel**, wenn eine davon gefunden wird. Ein Agent
+stoppt das Spiel **immer**, auch wenn seine Datei geloescht werden konnte: er laeuft bereits im
+Prozess und laesst sich von aussen nicht mehr entfernen. Das Spiel wird in diesem Fall **nicht**
+neu gestartet, weil die Kommandozeile den Agenten weiterhin nennt.
+
+**Wichtig:** Ein Agent, der ausserhalb des Spielverzeichnisses liegt, wird **nicht** geloescht -
+er gehoert dann der Installation (zum Beispiel dem Launcher). Das Spiel wird gestoppt, der
+Agent bleibt. Soll er erlaubt sein, gehoert er mit echtem SHA-256 in `agents`.
+
+Zusaetzlich schliesst der Client beim Start den Sockel des Attach-Mechanismus der JVM. Damit
+kann von aussen kein Agent mehr in das laufende Spiel geladen werden. Preis: `jcmd` und
+`jstack` funktionieren auf dem Spiel danach nicht mehr.
+
+### Der mods-Ordner
+
+Der Client sucht die Mods **nicht** in `<Spielverzeichnis>/mods`, sondern in dem Ordner, den
+der Loader wirklich benutzt. Der Loader kann mit der System-Eigenschaft `fabric.modsFolder`
+auf einen anderen Ordner zeigen - der offizielle NoRisk-Launcher macht genau das
+(`<Instanz>/mods/nrc-<Version>-fabric`). Mods aus `fabric.addMods` werden ebenfalls beruecksichtigt.
+
+Das ist nur eine Information fuer das Verstaendnis: die Allowlist nennt Mods ueber ihren
+Namen und ihre ID, nicht ueber ihren Pfad. Wer eine Mod in einem anderen Ordner installiert,
+falsch herum - sie wird trotzdem erkannt.
+
 ### Mods ohne `sha256`
 
 Ein Eintrag **ohne** `sha256` erlaubt die Mod, prueft aber nur den Namen. Das ist praktisch,
@@ -355,7 +395,8 @@ wenn sich der Hash bei jedem Update aendert - dann aber muss `version` stimmen.
 
 Die Allowlist des Produktionspacks (`norisk-prod` aus
 <https://github.com/NoRiskClient/nrc-configs>) besteht fuer **Minecraft 26.3 mit Fabric**
-aus genau diesen 25 Mods:
+aus genau diesen 25 Mods (dazu kommen die Mod selbst und die beiden Nightly-Mods, siehe
+unten):
 
 | Mod-ID | Anzeigename | Quelle | Build im Pack |
 | --- | --- | --- | --- |
@@ -369,6 +410,8 @@ aus genau diesen 25 Mods:
 | `nrc-minigames` | nrc-minigames | norisk | `26.4.4986007-working+fabric.26.3` |
 | `nrc-owolib` | nrc-owolib | norisk | `26.4.4986007-working+fabric.26.3` |
 | `nrc-voicechat` | nrc-voicechat | norisk | `26.4.4986007-working+fabric.26.3` |
+| `nrc-mini` | nrc-mini | norisk | `26.4.5916041-working+fabric.26.3` |
+| `nrc-standalone` | nrc-standalone | norisk | `26.4.5916041-working+fabric.26.3` |
 | `sodium` | Sodium | modrinth | `bAZQdGpg` |
 | `fabric-language-kotlin` | Fabric Language Kotlin | modrinth | `SKW1BTL3` |
 | `fabric-api` | Fabric API | modrinth | `LEklt8GT` |
@@ -387,6 +430,14 @@ aus genau diesen 25 Mods:
 
 Die Mods `nrc-mixin-bootstrap` und `optifine` gehoeren zwar zum Pack, gibt es aber nur fuer
 Minecraft 1.7.10 bis 1.12.2 - fuer 26.3 sind sie nicht relevant.
+
+Die Mods `nrc-mini` und `nrc-standalone` gehoeren zu den Packs `noriskclient-mini`
+beziehungsweise `noriskclient-standalone`, die jeweils nur diese eine Mod installieren.
+Beide sind offizielle NoRisk-Mods und stehen deshalb in derselben Tabelle - sonst wuerde ein
+Spieler mit einem dieser Packs seine Mod als Verletzung gemeldet bekommen.
+
+Ein Eintrag ohne `sha256` wird nach Name und ID akzeptiert - genau das haelt diese beiden
+Mods (wie die 25 des Produktionspacks) am Leben, solange die Hashes fehlen.
 
 Die IDs und Anzeigenamen sind die aus dem offiziellen Pack. Die Spalte `Build` ist die
 Version, die der offizielle Launcher fuer diese Minecraft-Version benutzt. Bei den Mods von

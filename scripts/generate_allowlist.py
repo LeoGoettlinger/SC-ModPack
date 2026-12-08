@@ -390,6 +390,64 @@ def entry_without_jar(item: dict) -> dict:
     }
 
 
+# Mods, die in der Allowlist stehen, aber nicht im offiziellen Produktionspack
+# vorkommen: die Mod selbst (Selbst-Update) und die Mods der Nightly-Packs
+# (nrc-mini, nrc-standalone). Der Generator kennt nur das Pack - ohne diesen
+# Schritt wuerde ein Lauf die Eintraege wieder entfernen.
+SELE_IDS = {
+    "secureclientadditions",
+    "nrc-mini",
+    "nrc-standalone",
+}
+
+
+def keep_extra_mods(mods: list[dict], previous: list[dict]) -> list[dict]:
+    """Haelt die Mods, die nicht aus dem Pack stammen, in der Allowlist.
+
+    Ohne diesen Schritt wuerde jeder Generator-Lauf die Eintraege fuer die Mod
+    selbst und fuer die Nightly-Packs entfernen: das offizielle Produktionspack
+    kennt sie nicht. Die Eintraege kommen unveraendert aus der bisherigen
+    Allowlist - insbesondere behalten sie ihre Adresse und ihren Hash.
+    """
+
+    bekannt = {item.get("id") for item in mods}
+    extra = [dict(item) for item in previous
+             if item.get("id") in SELE_IDS and item.get("id") not in bekannt]
+
+    if not extra:
+        return mods
+
+    for item in extra:
+        print(f"  uebernommen (nicht im Pack): {item.get('id')}", file=sys.stderr)
+
+    # Reihenfolge: die bisherige Reihenfolge bleibt erhalten, damit die Diffs klein
+    # bleiben. Ein Eintrag, der schon dastand, behaelt seinen Platz.
+    nach_id = {item.get("id"): item for item in mods}
+    offen = {item.get("id"): item for item in extra}
+    ergebnis: list[dict] = []
+    gesetzt: set[str] = set()
+
+    for item in previous:
+        alt = item.get("id")
+
+        if alt in gesetzt:
+            continue
+
+        if alt in offen:
+            ergebnis.append(offen[alt])
+        elif alt in nach_id:
+            ergebnis.append(nach_id[alt])
+        else:
+            continue
+
+        gesetzt.add(alt)
+
+    ergebnis += [item for item in mods if item.get("id") not in gesetzt]
+    ergebnis += [item for mid, item in offen.items() if mid not in gesetzt]
+
+    return ergebnis
+
+
 def merge_self_update(mods: list[dict], previous: list[dict]) -> list[dict]:
     """Sorgt dafuer, dass die Mod selbst ihre Release-Adresse behaelt.
 
@@ -756,6 +814,7 @@ def main() -> int:
             if keyword and keyword not in blocked:
                 blocked.append(keyword)
 
+    mods = keep_extra_mods(mods, allowlist.get("mods") or [])
     allowlist["mods"] = merge_self_update(mods, allowlist.get("mods") or [])
     allowlist["resourcePacks"] = resource_packs
     allowlist["shaders"] = shaders

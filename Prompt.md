@@ -252,10 +252,10 @@ Adresse aus der Allowlist:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.1.3",
-  "sha256": "d85d77744ec62facdab54b1119677f52d4aa896170f73da1a2a8acaadc107480",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.3/secure-client-additions-1.1.3.jar",
-  "target": "secure-client-additions-1.1.3.jar"
+  "version": "1.1.4",
+  "sha256": "5e82321a1082fd8137e74b84159fedcc606e9868b6948f835ebfe4da0fc2d832",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.4/secure-client-additions-1.1.4.jar",
+  "target": "secure-client-additions-1.1.4.jar"
 }
 ```
 
@@ -375,6 +375,23 @@ Zusaetzlich schliesst der Client beim Start den Sockel des Attach-Mechanismus de
 kann von aussen kein Agent mehr in das laufende Spiel geladen werden. Preis: `jcmd` und
 `jstack` funktionieren auf dem Spiel danach nicht mehr.
 
+### Resource Packs und Shader
+
+Die Liste `resourcePacks` und die Liste `shaders` werden **nach dem Dateinamen** geprueft:
+der Eintrag `name` muss der Name der Datei sein, zum Beispiel `Complementary.zip`. Der Titel
+des Packs ist egal.
+
+* **Shader**: geprueft wird **jede** Datei im Ordner `shaderpacks/` des Spielverzeichnisses.
+* **Resource Packs**: geprueft wird **jede** ZIP-Datei im Ordner `resourcepacks/` des
+  Spielverzeichnisses - **auch wenn sie gar nicht ausgewaehlt ist**. Ein Pack, das nur im
+  Ordner liegt, kann jederzeit eingeschaltet werden und waere dann im Spiel, ohne dass der
+  Server etwas davon weiss. Ausserdem werden die Packs geprueft, die das Spiel selbst
+  heruntergeladen hat (`downloaded/`), wenn sie ausgewaehlt sind.
+
+Ist eine der beiden Listen **leer**, wird diese Kategorie gar nicht geprueft und es wird
+nichts entfernt. Das ist der Normalfall: die Listen sind leer, bis eine installierte
+Instanz Resource Packs und Shader hat.
+
 ### Der mods-Ordner
 
 Der Client sucht die Mods **nicht** in `<Spielverzeichnis>/mods`, sondern in dem Ordner, den
@@ -395,32 +412,30 @@ wenn sich der Hash bei jedem Update aendert - dann aber muss `version` stimmen.
 
 Die Allowlist des Produktionspacks (`norisk-prod` aus
 <https://github.com/NoRiskClient/nrc-configs>) besteht fuer **Minecraft 26.3 mit Fabric**
-aus genau diesen 25 Mods (dazu kommen die Mod selbst und die beiden Nightly-Mods, siehe
-unten):
+aus genau diesen 23 Mods (dazu kommen die Mod selbst und zwei Nightly-Mods). Das Pack nennt
+25 Eintraege; `nrc-mixin-bootstrap` und `optifine` gibt es fuer Fabric 26.3 nicht:
 
 | Mod-ID | Anzeigename | Quelle | Build im Pack |
 | --- | --- | --- | --- |
-| `nrc-abstraction` | nrc-abstraction | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-animations` | nrc-animations | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-client` | nrc-client | norisk | `26.4.4987138-working+fabric.26.3` |
-| `nrc-compat` | nrc-compat | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-cosmetics` | nrc-cosmetics | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-friends` | nrc-friends | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-mcreal` | nrc-mcreal | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-minigames` | nrc-minigames | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-owolib` | nrc-owolib | norisk | `26.4.4986007-working+fabric.26.3` |
-| `nrc-voicechat` | nrc-voicechat | norisk | `26.4.4986007-working+fabric.26.3` |
+| `nrc-abstraction` | nrc-abstraction | norisk | `26.4.6363223-working+fabric.26.3` |
+| `nrc-animations` | nrc-animations | norisk | `26.4.6351046-working+fabric.26.3` |
+| `nrc-client` | nrc-client | norisk | `26.4.6297484-working+fabric.26.3` |
+| `nrc-compat` | nrc-compat | norisk | `26.4.6362834-working+fabric.26.3` |
+| `nrc-cosmetics` | nrc-cosmetics | norisk | `26.4.6349411-working+fabric.26.3` |
+| `nrc-friends` | nrc-friends | norisk | `26.4.6297484-working+fabric.26.3` |
+| `nrc-mcreal` | nrc-mcreal | norisk | `26.4.6297484-working+fabric.26.3` |
+| `nrc-minigames` | nrc-minigames | norisk | `26.4.6297484-working+fabric.26.3` |
+| `nrc-owolib` | nrc-owolib | norisk | `26.4.6335919-working+fabric.26.3` |
+| `nrc-voicechat` | nrc-voicechat | norisk | `26.4.6297484-working+fabric.26.3` |
 | `nrc-mini` | nrc-mini | norisk | `26.4.5916041-working+fabric.26.3` |
 | `nrc-standalone` | nrc-standalone | norisk | `26.4.5916041-working+fabric.26.3` |
-| `sodium` | Sodium | modrinth | `bAZQdGpg` |
+| `sodium` | Sodium | modrinth | `WpLMZKBh` |
 | `fabric-language-kotlin` | Fabric Language Kotlin | modrinth | `SKW1BTL3` |
 | `fabric-api` | Fabric API | modrinth | `LEklt8GT` |
 | `immediatelyfast` | ImmediatelyFast | modrinth | `3MP9UR23` |
-| `entityculling` | Entity Culling | modrinth | `X1g3VhTx` |
 | `ferrite-core` | FerriteCore | modrinth | `d5ddUdiB` |
 | `lithium` | Lithium | modrinth | `xS0Q8LSi` |
 | `cloth-config` | Cloth Config API | modrinth | `fg2uyxOW` |
-| `moreculling` | MoreCulling | modrinth | `t7vAlfgO` |
 | `simple-voice-chat` | Simple Voice Chat | modrinth | `OLnMVWXy` |
 | `modmenu` | Mod Menu | modrinth | `kyy7dbrZ` |
 | `3dskinlayers` | 3D Skin Layers | modrinth | `gjM2TO0L` |
@@ -431,13 +446,14 @@ unten):
 Die Mods `nrc-mixin-bootstrap` und `optifine` gehoeren zwar zum Pack, gibt es aber nur fuer
 Minecraft 1.7.10 bis 1.12.2 - fuer 26.3 sind sie nicht relevant.
 
+Die frueheren Mods `entityculling` und `moreculling` hat NoRisk am 2026-12-14 aus allen
+Packs genommen - sie stehen deshalb nicht mehr in der Allowlist. Wer sie in einer
+aelteren Instanz noch installiert hat, bekommt sie als Verletzung gemeldet.
+
 Die Mods `nrc-mini` und `nrc-standalone` gehoeren zu den Packs `noriskclient-mini`
 beziehungsweise `noriskclient-standalone`, die jeweils nur diese eine Mod installieren.
-Beide sind offizielle NoRisk-Mods und stehen deshalb in derselben Tabelle - sonst wuerde ein
-Spieler mit einem dieser Packs seine Mod als Verletzung gemeldet bekommen.
-
-Ein Eintrag ohne `sha256` wird nach Name und ID akzeptiert - genau das haelt diese beiden
-Mods (wie die 25 des Produktionspacks) am Leben, solange die Hashes fehlen.
+Beide sind offizielle NoRisk-Mods und stehen deshalb in derselben Tabelle - sonst wuerde
+ein Spieler mit einem dieser Packs seine Mod als Verletzung gemeldet bekommen.
 
 Die IDs und Anzeigenamen sind die aus dem offiziellen Pack. Die Spalte `Build` ist die
 Version, die der offizielle Launcher fuer diese Minecraft-Version benutzt. Bei den Mods von

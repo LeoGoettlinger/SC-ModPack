@@ -19,81 +19,81 @@
     {
       "id": "secureclientadditions",
       "name": "Secure Client Additions",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "versionFromJar": true,
-      "sha256": "d85d77744ec62facdab54b1119677f52d4aa896170f73da1a2a8acaadc107480",
-      "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.3/secure-client-additions-1.1.3.jar",
-      "target": "secure-client-additions-1.1.3.jar"
+      "sha256": "5e82321a1082fd8137e74b84159fedcc606e9868b6948f835ebfe4da0fc2d832",
+      "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.4/secure-client-additions-1.1.4.jar",
+      "target": "secure-client-additions-1.1.4.jar"
     },
     {
       "id": "nrc-abstraction",
       "name": "nrc-abstraction",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-abstraction/26.4.4986007-working+fabric.26.3/nrc-abstraction-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-abstraction-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-abstraction/26.4.6363223-working+fabric.26.3/nrc-abstraction-26.4.6363223-working+fabric.26.3.jar",
+      "target": "nrc-abstraction-26.4.6363223-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-animations",
       "name": "nrc-animations",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-animations/26.4.4986007-working+fabric.26.3/nrc-animations-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-animations-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-animations/26.4.6351046-working+fabric.26.3/nrc-animations-26.4.6351046-working+fabric.26.3.jar",
+      "target": "nrc-animations-26.4.6351046-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-client",
       "name": "nrc-client",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-client/26.4.4987138-working+fabric.26.3/nrc-client-26.4.4987138-working+fabric.26.3.jar",
-      "target": "nrc-client-26.4.4987138-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-client/26.4.6297484-working+fabric.26.3/nrc-client-26.4.6297484-working+fabric.26.3.jar",
+      "target": "nrc-client-26.4.6297484-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-compat",
       "name": "nrc-compat",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-compat/26.4.4986007-working+fabric.26.3/nrc-compat-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-compat-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-compat/26.4.6362834-working+fabric.26.3/nrc-compat-26.4.6362834-working+fabric.26.3.jar",
+      "target": "nrc-compat-26.4.6362834-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-cosmetics",
       "name": "nrc-cosmetics",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-cosmetics/26.4.4986007-working+fabric.26.3/nrc-cosmetics-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-cosmetics-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-cosmetics/26.4.6349411-working+fabric.26.3/nrc-cosmetics-26.4.6349411-working+fabric.26.3.jar",
+      "target": "nrc-cosmetics-26.4.6349411-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-friends",
       "name": "nrc-friends",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-friends/26.4.4986007-working+fabric.26.3/nrc-friends-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-friends-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-friends/26.4.6297484-working+fabric.26.3/nrc-friends-26.4.6297484-working+fabric.26.3.jar",
+      "target": "nrc-friends-26.4.6297484-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-mcreal",
       "name": "nrc-mcreal",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-mcreal/26.4.4986007-working+fabric.26.3/nrc-mcreal-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-mcreal-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-mcreal/26.4.6297484-working+fabric.26.3/nrc-mcreal-26.4.6297484-working+fabric.26.3.jar",
+      "target": "nrc-mcreal-26.4.6297484-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-minigames",
       "name": "nrc-minigames",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-minigames/26.4.4986007-working+fabric.26.3/nrc-minigames-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-minigames-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-minigames/26.4.6297484-working+fabric.26.3/nrc-minigames-26.4.6297484-working+fabric.26.3.jar",
+      "target": "nrc-minigames-26.4.6297484-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-owolib",
       "name": "nrc-owolib",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-owolib/26.4.4986007-working+fabric.26.3/nrc-owolib-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-owolib-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-owolib/26.4.6335919-working+fabric.26.3/nrc-owolib-26.4.6335919-working+fabric.26.3.jar",
+      "target": "nrc-owolib-26.4.6335919-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-voicechat",
       "name": "nrc-voicechat",
       "version": "",
-      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-voicechat/26.4.4986007-working+fabric.26.3/nrc-voicechat-26.4.4986007-working+fabric.26.3.jar",
-      "target": "nrc-voicechat-26.4.4986007-working+fabric.26.3.jar"
+      "url": "https://maven.norisk.gg/repository/norisk-production/gg/norisk/nrc-voicechat/26.4.6297484-working+fabric.26.3/nrc-voicechat-26.4.6297484-working+fabric.26.3.jar",
+      "target": "nrc-voicechat-26.4.6297484-working+fabric.26.3.jar"
     },
     {
       "id": "nrc-mini",
@@ -113,8 +113,8 @@
       "id": "sodium",
       "name": "Sodium",
       "version": "",
-      "url": "https://api.modrinth.com/maven/maven/modrinth/sodium/bAZQdGpg/sodium-bAZQdGpg.jar",
-      "target": "sodium-bAZQdGpg.jar"
+      "url": "https://api.modrinth.com/maven/maven/modrinth/sodium/WpLMZKBh/sodium-WpLMZKBh.jar",
+      "target": "sodium-WpLMZKBh.jar"
     },
     {
       "id": "fabric-language-kotlin",
@@ -138,13 +138,6 @@
       "target": "immediatelyfast-3MP9UR23.jar"
     },
     {
-      "id": "entityculling",
-      "name": "Entity Culling",
-      "version": "",
-      "url": "https://api.modrinth.com/maven/maven/modrinth/entityculling/X1g3VhTx/entityculling-X1g3VhTx.jar",
-      "target": "entityculling-X1g3VhTx.jar"
-    },
-    {
       "id": "ferrite-core",
       "name": "FerriteCore",
       "version": "",
@@ -164,13 +157,6 @@
       "version": "",
       "url": "https://api.modrinth.com/maven/maven/modrinth/cloth-config/fg2uyxOW/cloth-config-fg2uyxOW.jar",
       "target": "cloth-config-fg2uyxOW.jar"
-    },
-    {
-      "id": "moreculling",
-      "name": "MoreCulling",
-      "version": "",
-      "url": "https://api.modrinth.com/maven/maven/modrinth/moreculling/t7vAlfgO/moreculling-t7vAlfgO.jar",
-      "target": "moreculling-t7vAlfgO.jar"
     },
     {
       "id": "simple-voice-chat",

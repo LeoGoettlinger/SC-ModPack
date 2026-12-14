@@ -27,7 +27,7 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 28 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.3, mit `url` + `sha256`), die 25 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url` |
+| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.4, mit `url` + `sha256`), die 23 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url` |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
 | `bans.json` | leer |
@@ -50,9 +50,17 @@ Hashes ein und die Eintraege werden wieder wirksam.
 > **Keine Version aus dem Pack eintragen.** Die Build-IDs aus der Tabelle in `Prompt.md`
 > (`bAZQdGpg`, `26.4.4986007-working+fabric.26.3`) sind IDs des Launchers, nicht
 > Mod-Versionen. Der Client vergleicht `version` mit dem `fabric.mod.json` der installierten
-> Mod - eine Build-ID wuerde als Verletzung gelten und **alle 25 Mods loeschen**. Entweder
+> Mod - eine Build-ID wuerde als Verletzung gelten und **alle Mods loeschen**. Entweder
 > `version: ""` (dann wird nichts geprueft) oder die Version aus dem JAR zusammen mit
 > `versionFromJar: true`.
+
+## Stand des NoRisk-Packs
+
+Der Generator liest das Pack `norisk-prod` aus `nrc-configs`. Am 2026-12-14 hat NoRisk
+`entityculling` und `moreculling` aus allen Packs entfernt und die `nrc-*`-Builds
+erneuert (ausserdem einen neuen Sodium-Build `WpLMZKBh`). Ein Lauf von
+`generate_allowlist.py` hat das uebernommen: 23 Mods aus dem Pack, dazu die Mod selbst
+und die beiden Nightly-Mods.
 
 ## Die Mod aktualisiert sich selbst
 

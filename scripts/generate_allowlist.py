@@ -26,11 +26,15 @@ Anzeigenamen, die Version und den SHA-256 des JARs und schreibt die Allowlist
 ``secure-client/allowlist.json``.
 
 Beim offiziellen Pack steht in der Allowlist die **Adresse** der JAR, nicht die
-JAR selbst. Die Mods liegen also nicht als Dateien im Repo - der Client laedt
-sie bei Bedarf von den offiziellen NoRisk-Repositories, so wie der offizielle
-Launcher es mit seinem Mod-Cache macht. Nur bei einer installierten Instanz
-werden die JARs nach ``secure-client/files/mods`` kopiert und ueber ``file``
-eingetragen.
+JAR selbst. Die Mods liegen also nicht als Dateien im Repo - der offizielle
+Launcher liefert sie aus seinem Mod-Cache, und der Client installiert sie nicht:
+eine Datei mit ``owner: "launcher"`` laedt der Client nie, denn zwei Kopien
+derselben Mod lassen das Spiel nicht starten.
+
+Die JARs der eigenen Mods des Administrators gehoeren in die ``.noriskpack``,
+nicht in dieses Repo. Unter ``secure-client/files`` landen nur die Dateien, die
+es nirgends anders gibt: Resource Packs und Shader aus einer installierten
+Instanz.
 
 Damit ist der ModPack die einzige Quelle der Wahrheit: der Client laedt die
 erlaubten Dateien bei jedem Start neu herunter und prueft sie anhand der
@@ -541,8 +545,14 @@ def entry_for(jar: Path, filename: str, fallback_id: str, url: str | None = None
 
     if url:
         entry["url"] = url
-    else:
+    elif owner != OWNER_LAUNCHER:
         entry["file"] = f"files/mods/{filename}"
+    else:
+        # Der Client installiert eine Datei des Launchers nicht. Ein Eintrag, der
+        # trotzdem eine Datei im ModPack nennt, waere ein Fehler - der Checker
+        # meldet ihn. Ohne Adresse bleibt der Eintrag unvollstaendig.
+        print(f"Warnung: {fallback_id} hat keine Adresse - der Eintrag bleibt "
+              f"unvollstaendig", file=sys.stderr)
 
     return entry
 
@@ -707,8 +717,55 @@ def fetch_latest_release() -> dict | None:
     return None
 
 
-def scan_mods(folder: Path) -> list[dict]:
-    """Liest alle Mods aus einem Ordner."""
+def mods_of_noriskpack(pack: Path | None) -> set[str]:
+    """Liest die Namen der Mods aus einer ``.noriskpack``-Datei.
+
+    Die Datei ist ein ZIP. Die Mods des Administrators liegen unter
+    ``overrides/mods/`` - dorthin exportiert der offizielle Launcher die
+    ausgewahlten Dateien des Profils.
+
+    Der Pfad ist der einzige Weg, die eigene Mod des Administrators von einer
+    Mod des Spielers zu unterscheiden: beide liegen in ``<Instanz>/mods``. Ohne
+    diese Liste wuerde der Generator **jede** Mod der Instanz eintragen - und
+    damit auch eine fremde Mod, die der Spieler von Hand gelegt hat. Eine
+    eingetragene Mod ist fuer alle Spieler erlaubt.
+    """
+
+    if pack is None:
+        return set()
+
+    if not pack.is_file():
+        print(f"Warnung: {pack} existiert nicht", file=sys.stderr)
+        return set()
+
+    names: set[str] = set()
+
+    try:
+        with zipfile.ZipFile(pack) as archive:
+            for name in archive.namelist():
+                if not name.startswith("overrides/mods/"):
+                    continue
+
+                file_name = Path(name).name
+
+                if file_name.endswith(".jar") and not file_name.endswith(".jar.disabled"):
+                    names.add(file_name)
+    except (zipfile.BadZipFile, OSError) as error:
+        print(f"Warnung: {pack} konnte nicht gelesen werden: {error}", file=sys.stderr)
+        return set()
+
+    return names
+
+
+def scan_mods(folder: Path, erlaubt: set[str] | None = None) -> list[dict]:
+    """Liest die Mods aus einem Ordner.
+
+    ``erlaubt`` sind die Namen der Mods aus der ``.noriskpack`` des
+    Administrators. Ist die Liste nicht leer, werden **nur** diese Mods
+    uebernommen: die anderen liegen zwar auch in ``<Instanz>/mods``, gehoeren
+    aber dem Spieler. Sie werden gemeldet und nicht eingetragen - eine
+    eingetragene Mod gilt fuer alle Spieler.
+    """
 
     entries: list[dict] = []
 
@@ -732,6 +789,14 @@ def scan_mods(folder: Path) -> list[dict]:
 
         if not mod_id:
             print(f"  uebersprungen (keine ID): {jar.name}")
+            continue
+
+        if erlaubt is not None and jar.name not in erlaubt:
+            # Die Mod gehoert nicht zur .noriskpack des Administrators. Sie liegt
+            # zwar auch in <Instanz>/mods, aber sie ist eine Mod des Spielers. Sie
+            # wird NICHT eingetragen - eine eingetragene Mod ist fuer alle Spieler
+            # erlaubt.
+            print(f"  nicht eingetragen (nicht in der .noriskpack): {jar.name}")
             continue
 
         entries.append(
@@ -909,6 +974,12 @@ def main() -> int:
                         help="Ordner fuer die geladenen JARs (Standard: .cache/norisk-pack)")
     parser.add_argument("--no-download", action="store_true",
                         help="nur die Download-URLs aufloesen, nichts laden")
+    parser.add_argument("--noriskpack", type=Path, default=None,
+                        help="die .noriskpack des Administrators: nur die Mods aus dieser "
+                             "Datei werden aus der Instanz uebernommen. Ohne diese Angabe "
+                             "wird jede Mod aus <Instanz>/mods eingetragen - auch eine, die "
+                             "der Spieler von Hand gelegt hat. Eine eingetragene Mod gilt "
+                             "fuer alle Spieler.")
     args = parser.parse_args()
 
     resource_packs: list[dict] = []
@@ -940,7 +1011,8 @@ def main() -> int:
         shaders_folder = args.shaders or (instance / "shaderpacks")
 
         print(f"Mods aus {mods_folder}:")
-        instanz_mods = scan_mods(mods_folder)
+        erlaubte_mods = mods_of_noriskpack(args.noriskpack)
+        instanz_mods = scan_mods(mods_folder, erlaubte_mods if args.noriskpack else None)
 
         for entry in instanz_mods:
             sources[entry["target"]] = mods_folder / entry["target"]
@@ -1048,9 +1120,9 @@ def main() -> int:
               "Die Allowlist enthaelt deshalb keine Hashes.")
 
     if args.instance and not args.no_copy:
-        # Nur bei einer installierten Instanz liegen die JARs im ModPack - die
-        # Allowlist verweist dann auf die Datei. Aus dem offiziellen Pack
-        # kommt stattdessen die Adresse der JAR, dort wird nichts abgelegt.
+        # Die JARs der Mods des Launchers werden nicht abgelegt - der Client
+        # installiert sie nicht. Abgelegt werden nur die Dateien, die es
+        # nirgends anders gibt: Resource Packs und Shader.
         copy_files(mods, sources, files_root, "mods")
         copy_files(resource_packs, pack_sources, files_root, "resourcepacks")
         copy_files(shaders, shader_sources, files_root, "shaderpacks")

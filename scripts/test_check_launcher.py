@@ -126,7 +126,8 @@ def baue_launcher(wurzel: Path) -> tuple[Path, Path, Path, Path]:
 
 def baue_allowlist(wurzel: Path, instanz: Path, mit_waypoints: bool = True,
                    mit_mod_vom_installer: bool = True,
-                   falscher_hash: bool = False) -> Path:
+                   falscher_hash: bool = False,
+                   ohne: list[str] | None = None) -> Path:
     """Baut eine Allowlist mit den Mods des offiziellen Packs."""
     eintraege = [
         {"id": "sodium", "name": "Sodium", "version": "", "owner": "launcher",
@@ -136,6 +137,9 @@ def baue_allowlist(wurzel: Path, instanz: Path, mit_waypoints: bool = True,
         {"id": "nrc-voicechat", "name": "nrc-voicechat", "version": "", "owner": "launcher",
          "url": "https://example.invalid/nrc-voicechat.jar"},
     ]
+
+    for id in ohne or []:
+        eintraege = [eintrag for eintrag in eintraege if eintrag["id"] != id]
 
     if mit_waypoints:
         eintraege.append({
@@ -237,6 +241,45 @@ def test_pruefung(checker, instanz: Path, meta: Path) -> None:
                "die Mod aus dem verwalteten Ordner gehoert dem Spieler")
         pruefe(mods.get("waypoints", {}).get("erlaubt") is False,
                "die eigene Mod ohne Eintrag ist nicht erlaubt")
+
+
+def test_mod_aus_dem_cache(checker, instanz: Path, meta: Path) -> None:
+    """Eine Mod im Mod-Cache, die nicht in der Allowlist steht, ist ein Fehler.
+
+    Der offizielle Launcher laedt die Mods des offiziellen Packs in seinen
+    Mod-Cache - und die Mods, die der Spieler mit dem eingebauten
+    Mod-Downloader installiert, in denselben Cache. Der Pfad allein kann die
+    beiden nicht unterscheiden: die Allowlist entscheidet. Steht die Mod dort
+    nicht, ist sie eine Mod des Spielers - der Client meldet sie und der
+    Server wuerde den Spieler hinauswerfen.
+    """
+    with tempfile.TemporaryDirectory(prefix="sc-launcher-test-") as temp:
+        wurzel = Path(temp)
+
+        # Alles passt: der Cache enthaelt nur Mods, die in der Allowlist stehen.
+        ergebnis = checker.pruefe(instanz, meta, baue_allowlist(wurzel, instanz))
+
+        pruefe(not checker.fehler_vorhanden(ergebnis),
+               "eine Allowlist, die auch den Mod-Cache abdeckt, meldet keinen Fehler")
+
+        # Ohne den Eintrag fuer nrc-client: die Mod liegt zwar im Cache des
+        # Launchers, ist aber keine offizielle Mod des Packs.
+        ergebnis = checker.pruefe(instanz, meta,
+                                  baue_allowlist(wurzel, instanz, ohne=["nrc-client"]))
+        arten = [befund["art"] for befund in ergebnis["befunde"]]
+
+        pruefe("fehlt_in_allowlist" in arten,
+               "eine Mod im Mod-Cache ohne Eintrag in der Allowlist wird gemeldet")
+
+        mods = {eintrag["id"]: eintrag for eintrag in ergebnis["mods"]}
+
+        pruefe(mods.get("nrc-client", {}).get("erlaubt") is False,
+               "die Mod im Mod-Cache ohne Eintrag ist nicht erlaubt")
+
+        # Der Hinweis "gehoert dem Launcher" darf fuer sie nicht mehr gelten -
+        # sonst waere der Fehler nicht als Fehler erkannt.
+        pruefe(checker.fehler_vorhanden(ergebnis),
+               "die Mod im Mod-Cache ohne Eintrag ist ein Fehler, kein Hinweis")
 
 
 def test_mod_installer(checker, instanz: Path, meta: Path,
@@ -341,6 +384,47 @@ def test_liste_des_launchers(checker, instanz: Path) -> None:
         pruefe(str(dateien[0]).endswith("x.jar"), "der Pfad wird ohne Leerzeichen gelesen")
 
 
+def test_trennzeichen(checker) -> None:
+    """Der Unterschied zwischen Bindestrich, Unterstrich und Leerzeichen ist keiner.
+
+    Das offizielle Paket nennt eine Mod nach dem Slug ihres Projekts
+    ("wavey-capes"), die Mod selbst kuendigt in ihrer fabric.mod.json eine andere
+    id an ("waveycapes" oder "wavey_capes"). Ohne diese Regel waere eine Mod des
+    offiziellen Packs unbekannt - und der Spieler wuerde gemeldet.
+    """
+    allowlist = [{"id": "waveycapes", "name": "WaveyCapes", "owner": "launcher"}]
+
+    pruefe(checker.finde_eintrag(allowlist, "waveycapes", "WaveyCapes") is not None,
+           "die Mod wird ueber ihre id gefunden")
+    pruefe(checker.finde_eintrag(allowlist, "wavey-capes", "Wavey Capes") is not None,
+           "eine id mit Bindestrich wird gefunden")
+    pruefe(checker.finde_eintrag(allowlist, "wavey_capes", "Wavey Capes") is not None,
+           "eine id mit Unterstrich wird gefunden")
+    pruefe(checker.finde_eintrag(allowlist, "waveycapes", "Wavey Capes") is not None,
+           "ein Anzeigename mit Leerzeichen wird gefunden")
+
+    # Eine fremde Mod passt weiterhin nicht.
+    pruefe(checker.finde_eintrag(allowlist, "doomsday", "Doomsday Client") is None,
+           "eine fremde Mod wird nicht gefunden")
+    pruefe(checker.finde_eintrag(allowlist, "waveycape", "WaveyCape") is None,
+           "eine aehnliche Mod wird nicht gefunden")
+
+    # Die Liste "in der Allowlist, aber nicht gefunden" darf eine Mod nicht
+    # melden, die mit anderen Trennzeichen dasteht.
+    erlaubt = [{"id": "waveycapes", "name": "WaveyCapes", "owner": "launcher"}]
+    laufend = [{"id": "wavey-capes", "name": "Wavey Capes"}]
+
+    laufend_normalisiert = {checker.normalisiere(e["id"]) for e in laufend}
+    laufend_normalisiert |= {checker.normalisiere(e["name"]) for e in laufend}
+
+    fehlend = [e["id"] for e in erlaubt
+               if checker.normalisiere(e.get("id")) not in laufend_normalisiert
+               and checker.normalisiere(e.get("name")) not in laufend_normalisiert]
+
+    pruefe(not fehlend,
+           "eine laufende Mod mit anderen Trennzeichen gilt als gefunden")
+
+
 def main() -> int:
     checker = lade_checker()
 
@@ -348,12 +432,20 @@ def main() -> int:
         wurzel = Path(temp)
         instanz, meta, verwaltet, mod_vom_installer = baue_launcher(wurzel)
 
+        print("Die Trennzeichen:")
+        test_trennzeichen(checker)
+
+        print()
         print("Die Besitzverhaeltnisse:")
         test_besitzer(checker, instanz, meta, verwaltet)
 
         print()
         print("Die Pruefung gegen die Allowlist:")
         test_pruefung(checker, instanz, meta)
+
+        print()
+        print("Der Mod-Cache des Launchers:")
+        test_mod_aus_dem_cache(checker, instanz, meta)
 
         print()
         print("Der Mod-Installer des Launchers:")

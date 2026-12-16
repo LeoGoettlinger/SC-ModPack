@@ -28,7 +28,7 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.6, mit `url` + `sha256`), die 23 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url`. Jeder Eintrag nennt seinen **Besitzer** (`owner`) |
+| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.6, mit `url` + `sha256`), die 23 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url`. Jeder Eintrag nennt seinen **Besitzer** (`owner`). Zusaetzlich `kickOnNotAllowedMod: true` - der Hebel, mit dem der Server die Allowlist durchsetzt |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `admins.json` | `Sample_Craft` mit seiner UUID - die Spieler, die auf dem Server handeln duerfen |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
@@ -41,8 +41,34 @@ Umgebung des letzten Laufs nicht erreichbar waren (`maven.norisk.gg` und `api.mo
 gesperrt). Seit Mod-Version 1.1.3 hat das eine Folge: **ein Eintrag ohne Hash wird nicht
 heruntergeladen** - die Datei waere sonst ungeprueft im Spiel. Die 25 Eintraege sind damit
 derzeit wirkungslos (sie zeigen nur, was geholt werden *soll*), aber nicht schaedlich.
-Sobald die echten JARs unter `secure-client/files/mods/` liegen, traegt der Generator die
-Hashes ein und die Eintraege werden wieder wirksam.
+Sobald der Generator wieder an die echten JARs kommt, traegt er ihre Hashes ein und die
+Eintraege werden wieder wirksam. Er findet sie im **Cache** (`.cache/norisk-pack`) beim
+Lauf ohne Instanzpfad und in `<Instanz>/mods/` beim Lauf mit Instanzpfad - nicht unter
+`secure-client/files/mods/`: dort landen nur Resource Packs und Shader, also die Dateien,
+die es nirgends anders gibt. Die Mods des Launchers gehoeren ihm, und der Client
+installiert sie nicht.
+
+### Die Allowlist entscheidet, nicht der Pfad
+
+Der offizielle NoRisk-Launcher laedt die Mods des offiziellen Packs in seinen **Mod-Cache**
+und uebergibt sie dem Loader mit einer Listendatei (`fabric.addMods`). Die Mods, die ein
+Spieler selbst mit dem **eingebauten Mod-Downloader** installiert, landen in **denselben**
+Cache und in **dieselbe** Listendatei. Der Pfad kann die beiden nicht unterscheiden.
+
+Deshalb ist der `owner` in der Allowlist das entscheidende Feld: **nur** ein Eintrag mit
+`owner: "launcher"` ist eine offizielle Mod des Launchers. Alles andere gehoert dem Spieler
+und wird gemeldet - der Server entfernt den Spieler dann. Die Datei im Cache wird dabei
+**nicht** umbenannt: der Launcher wuerde sie beim naechsten Start ohnehin wieder
+herunterladen.
+
+**Fuer den Betrieb wichtig:** bekommt das offizielle Pack eine neue Mod, die diese
+Allowlist noch nicht kennt, werden die Spieler entfernt, bis die Allowlist neu erzeugt
+wurde. Abhilfe: `kickOnNotAllowedMod` auf `false` setzen - dann wird nur gemeldet.
+
+Der Stand passt: `norisk-prod` aus `NoRiskClient/nrc-configs` fuehrt fuer **MC 26.3 /
+Fabric** genau die **23** Mods, die diese Allowlist nennt. `nrc-mixin-bootstrap` und
+`optifine` stehen zwar im Pack, haben aber **keine** Kompatibilitaet fuer 26.3 - sie
+werden bei `norisk-prod` gar nicht installiert.
 
 > **Warum das dringend war:** Auf `main` stand hier noch `1.1.1`. Ein Client auf 1.1.3 haette
 > sich damit auf die alte JAR **zurueckgestuft** - und genau die konnte sich beim
@@ -73,11 +99,11 @@ die Mod als **erster** Eintrag in `secure-client/allowlist.json`:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.1.6",
+  "version": "1.1.8",
   "versionFromJar": true,
-  "sha256": "fdf20cbf548a1bc5a3b67e06dc2ce7e63ed7a5bbeb936907133faa1895e71d04",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.6/secure-client-additions-1.1.6.jar",
-  "target": "secure-client-additions-1.1.6.jar",
+  "sha256": "01dd67e4c4779bed82f81f765a32e9589d9495a8b97f3bfd221417e9949e1aad",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.8/secure-client-additions-1.1.8.jar",
+  "target": "secure-client-additions-1.1.8.jar",
   "owner": "modpack"
 }
 ```
@@ -132,10 +158,13 @@ python3 scripts/generate_allowlist.py --no-download
 ## Warum die Mods nicht im Repo liegen
 
 Die Mods des offiziellen Packs stehen **mit ihrer Adresse** in der Allowlist, nicht als JAR.
-Der Client laedt sie - wie der offizielle Launcher mit seinem `mod_cache` - in
-`<gameDir>/secure-client-additions/cache/mod_cache/` und legt sie von dort in den
-`mods`-Ordner. Vorteile: das Repo bleibt klein, und die Mods sind immer die des offiziellen
-Packs.
+Sie gehoeren dem **Launcher** (`owner: "launcher"`): der offizielle Launcher laedt sie in
+seinen `mod_cache` und gibt sie von dort an den Loader. Der Client installiert sie nicht -
+zwei Kopien derselben Mod lassen das Spiel nicht starten, und der Launcher darf seine
+Dateien jederzeit aktualisieren. Er **prueft** sie nur: nach dem Namen, und nach `version`
+und `sha256`, wenn der Eintrag sie nennt.
+
+Vorteile: das Repo bleibt klein, und die Mods sind immer die des offiziellen Packs.
 
 Unter `secure-client/files/` landet nur, was es nirgends anders gibt. Das offizielle Pack
 `norisk-prod` besteht **ausschliesslich aus Mods** - es enthaelt **keine** Resource Packs und

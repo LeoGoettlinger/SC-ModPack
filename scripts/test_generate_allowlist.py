@@ -85,19 +85,6 @@ def schreibe_mod(pfad: Path, mod_id: str, name: str, version: str) -> None:
         )
 
 
-def baue_noriskpack(wurzel: Path, instanz: Path, dateinamen: list[str]) -> Path:
-    """Baut eine .noriskpack mit den genannten Mods der Instanz."""
-    pack = wurzel / "admin.noriskpack"
-
-    with zipfile.ZipFile(pack, "w") as archiv:
-        archiv.writestr("profile.json", json.dumps({"name": "Admin", "path": "noriskclient/admin"}))
-
-        for dateiname in dateinamen:
-            archiv.write(instanz / "mods" / dateiname, f"overrides/mods/{dateiname}")
-
-    return pack
-
-
 def baue_instanz(wurzel: Path) -> Path:
     """Baut eine synthetische Spielinstanz mit Mods, Packs und Shadern."""
     instanz = wurzel / "instance"
@@ -123,7 +110,7 @@ def baue_instanz(wurzel: Path) -> Path:
 
 
 def test_instanz_mods(generator, instanz: Path, ausgabe: Path) -> None:
-    """Die Mods der Instanz gehoeren dem Launcher und sind festgenagelt."""
+    """Die Mods der Instanz sind festgenagelt - der Besitz folgt dem Beleg."""
     mods = generator.scan_mods(instanz / "mods")
 
     by_id = {eintrag["id"]: eintrag for eintrag in mods}
@@ -137,8 +124,36 @@ def test_instanz_mods(generator, instanz: Path, ausgabe: Path) -> None:
 
     eintrag = by_id["waypoints"]
 
-    pruefe(eintrag.get("owner") == "launcher",
-           "die Mod der Instanz gehoert dem Launcher")
+    # Ohne die .noriskpack ist der Besitz nicht bewiesen: im Mods-Ordner der
+    # Instanz liegen auch die Mods, die ein Spieler von Hand abgelegt hat.
+    pruefe(eintrag.get("owner") == "player",
+           "ohne .noriskpack gehoert die Mod der Instanz dem Spieler")
+
+    # Mit der .noriskpack ist es bewiesen: der Launcher liefert die Datei.
+    noriskpack = instanz / ".noriskpack"
+
+    with zipfile.ZipFile(noriskpack, "w") as archiv:
+        archiv.writestr("profile.json", "{}")
+        archiv.writestr("overrides/mods/waypoints-1.2.3.jar", "x")
+
+    bewiesen = generator.read_noriskpack(noriskpack)
+
+    pruefe(bewiesen == {"waypoints-1.2.3.jar"},
+           "die .noriskpack nennt die Mods des Administrators")
+
+    with_noriskpack = {eintrag["id"]: eintrag
+                       for eintrag in generator.scan_mods(instanz / "mods", bewiesen)}
+
+    pruefe(with_noriskpack["waypoints"].get("owner") == "launcher",
+           "mit der .noriskpack gehoert die Mod dem Launcher")
+    pruefe(with_noriskpack["createfly"].get("owner") == "player",
+           "eine Mod, die nicht in der .noriskpack steht, gehoert dem Spieler")
+    pruefe(with_noriskpack["waypoints"].get("target") == "waypoints-1.2.3.jar",
+           "der Eintrag nennt die erlaubte Datei")
+    pruefe("file" not in with_noriskpack["waypoints"],
+           "eine Datei des Launchers gehoert nicht ins ModPack-Repository")
+    pruefe("file" not in with_noriskpack["createfly"],
+           "eine Datei des Spielers gehoert nicht ins ModPack-Repository")
     pruefe(eintrag.get("version") == "1.2.3",
            "die Version kommt aus dem fabric.mod.json")
     pruefe(eintrag.get("versionFromJar") is True,
@@ -149,38 +164,6 @@ def test_instanz_mods(generator, instanz: Path, ausgabe: Path) -> None:
            "die Mod der Instanz nennt keine Datei im ModPack")
     pruefe("url" not in eintrag,
            "die Mod der Instanz nennt auch keine Adresse")
-
-
-def test_mod_ohne_noriskpack(generator, instanz: Path, wurzel: Path) -> None:
-    """Nur die Mods der .noriskpack werden eingetragen - fremde Mods nicht.
-
-    Beide liegen in <Instanz>/mods: die eigene Mod des Administrators und eine
-    Mod, die der Spieler von Hand gelegt hat. Nur die erste gehoert in die
-    Allowlist - eine eingetragene Mod ist fuer alle Spieler erlaubt.
-    """
-    pack = baue_noriskpack(wurzel, instanz, ["waypoints-1.2.3.jar"])
-
-    erlaubt = generator.mods_of_noriskpack(pack)
-
-    pruefe("waypoints-1.2.3.jar" in erlaubt,
-           "die Mod der .noriskpack wird erkannt")
-    pruefe("createfly-0.9.jar" not in erlaubt,
-           "eine Mod, die nicht in der .noriskpack steht, wird nicht erkannt")
-
-    mods = generator.scan_mods(instanz / "mods", erlaubt)
-
-    ids = {eintrag["id"] for eintrag in mods}
-
-    pruefe("waypoints" in ids, "die eigene Mod des Administrators wird eingetragen")
-    pruefe("createfly" not in ids,
-           "eine Mod des Spielers wird NICHT eingetragen")
-    pruefe(len(mods) == 1, "es wird nur die eigene Mod uebernommen")
-
-    # Ohne die .noriskpack bleibt das alte Verhalten: alles wird uebernommen.
-    alle = generator.scan_mods(instanz / "mods")
-
-    pruefe(len(alle) == 2,
-           "ohne die .noriskpack werden beide Mods uebernommen")
 
 
 def test_packs_und_shader(generator, instanz: Path) -> None:
@@ -466,8 +449,10 @@ def test_lauf(generator, instanz: Path, wurzel: Path) -> None:
                "die Mod des offiziellen Packs gehoert dem Launcher")
 
     if "waypoints" in mods:
-        pruefe(mods["waypoints"].get("owner") == "launcher",
-               "die Mod der Instanz steht als Besitz des Launchers drin")
+        # Ohne die .noriskpack ist der Besitz nicht bewiesen: der Pfad kann die
+        # Mods des Administrators und die Mods des Spielers nicht unterscheiden.
+        pruefe(mods["waypoints"].get("owner") == "player",
+               "ohne .noriskpack gehoert die Mod der Instanz dem Spieler")
         pruefe("file" not in mods["waypoints"],
                "die Mod der Instanz nennt keine Datei im ModPack")
         pruefe(len(mods["waypoints"].get("sha256") or "") == 64,
@@ -492,9 +477,9 @@ def test_lauf(generator, instanz: Path, wurzel: Path) -> None:
         abgelegt = []
 
     pruefe("waypoints-1.2.3.jar" not in abgelegt,
-           "die Mod des Launchers wird nicht in das ModPack kopiert")
+           "die Mod des Spielers wird nicht in das ModPack kopiert")
     pruefe("createfly-0.9.jar" not in abgelegt,
-           "die zweite Mod des Launchers wird nicht in das ModPack kopiert")
+           "die zweite Mod des Spielers wird nicht in das ModPack kopiert")
 
     # Die Packs und Shader des ModPacks werden dagegen sehr wohl abgelegt.
     pruefe((ausgabe / "files" / "resourcepacks" / "MyPack.zip").is_file(),
@@ -604,7 +589,6 @@ def main() -> int:
 
         print("Die Mods der Instanz:")
         test_instanz_mods(generator, instanz, wurzel)
-        test_mod_ohne_noriskpack(generator, instanz, wurzel)
 
         print()
         print("Die Packs und die Shader:")

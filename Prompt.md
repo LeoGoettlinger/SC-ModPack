@@ -338,10 +338,10 @@ Adresse aus der Allowlist:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.1.8",
-  "sha256": "01dd67e4c4779bed82f81f765a32e9589d9495a8b97f3bfd221417e9949e1aad",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.8/secure-client-additions-1.1.8.jar",
-  "target": "secure-client-additions-1.1.8.jar",
+  "version": "1.1.9",
+  "sha256": "53c918adeda3d2e77be8ccad8d86bc78f889fabbeecbe44f440aa69269dbe731",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.9/secure-client-additions-1.1.9.jar",
+  "target": "secure-client-additions-1.1.9.jar",
   "owner": "modpack"
 }
 ```
@@ -432,6 +432,78 @@ bisherigen Allowlist und holt die fehlenden Angaben ueber die GitHub-API.
   Log. Das gilt fuer die erzwungenen Konfigurationsdateien (`forcedConfigFiles[].target`) genauso:
   dort darf der Pfad in einen Unterordner des Spielverzeichnisses zeigen, aber nicht aus dem
   Spielverzeichnis heraus.
+
+#### Die Identitaet einer Datei - der Name einer Mod ist nicht der Name einer Datei
+
+Das ist die Regel, an der die meisten Fehler passieren, und sie hat zwei Seiten:
+
+* **Ein Eintrag ohne `target` erlaubt die ganze Mod.** Jede Datei dieser Mod ist erlaubt -
+  die Baustufe, die der Launcher liefert, und alles, was sich so nennt.
+* **Ein Eintrag mit `target` erlaubt genau diese Datei.** Der offizielle Pack liefert fuer
+  jede Minecraft-Version eine andere Baustufe: `sodium-WpLMZKBh.jar` fuer 26.3 und
+  `sodium-Q5eO2uNw.jar` fuer 26.4. Das ist **dieselbe** Datei.
+
+**Wann zwei Namen dieselbe Datei meinen.** Der Name einer Datei sagt am Ende, was er
+enthaelt. Der Client vergleicht die Namen nach drei Regeln:
+
+| Was sich unterscheidet | Beispiel | Dieselbe Datei? |
+| --- | --- | --- |
+| nichts | `sodium-WpLMZKBh.jar` | ja |
+| nur die Endung | `sodium.jar` und `sodium.jar.disabled` | ja |
+| nur die **Version** | `sodium-0.6.0.jar` und `sodium-0.7.0.jar` | ja |
+| nur die **Baustufe** | `sodium-WpLMZKBh.jar` und `sodium-Q5eO2uNw.jar` | ja |
+| nur die **Build-Nummer in der Mitte** | `nrc-client-26.4.6297484-working+fabric.26.3.jar` und `nrc-client-26.4.6351046-working+fabric.26.3.jar` | ja |
+| ein **Wort** | `sodium-evil.jar` und `sodium-WpLMZKBh.jar` | **nein** |
+| die **Form** | `sodium.jar` und `sodium-WpLMZKBh.jar` | **nein** |
+
+* Eine **Version** ist ein Teil, der mit einer Ziffer beginnt: `0.6.0`, `26.3`.
+* Eine **Baustufe** ist ein Teil aus **genau acht Zeichen** mit gemischten Gross- und
+  Kleinbuchstaben - so sehen die Build-Ids von Modrinth aus (`WpLMZKBh`, `Q5eO2uNw`,
+  `kyy7dbrZ`). Ein Wort ist **keine** Baustufe: `client` in `nrc-client` ist ein Wort,
+  und `evil` in `sodium-evil` auch.
+* Bei der **Build-Nummer in der Mitte** bleiben die Buchstaben an ihrer Stelle; nur die
+  Ziffern sind frei. Die Mods des offiziellen Packs tragen sie dort, weil sie aus dem
+  Maven-Repo des Launchers kommen.
+
+**Die Form muss auf beiden Seiten gleich sein.** `sodium.jar` ist **nicht**
+`sodium-WpLMZKBh.jar`: der nackte Name sagt nichts ueber den Inhalt. Sonst koennte ein
+Cheat-Client den einfachsten Namen nehmen (`sodium.jar`) und waere die erlaubte Datei.
+
+**Eine Datei, die sich nur so nennt, ist eine andere Datei.** Sie erbt den Schutz des
+Launchers nicht: ein Cheat-Client, der sich `sodium` nennt und im Mods-Ordner des Spielers
+liegt, wird gesperrt wie jeder andere Spieler-Fund - er wird nicht deshalb geschont, weil
+die offizielle Sodium in der Allowlist steht. Das ist der Grund, warum der Besitz eines
+Eintrags an die Datei gebunden ist, die er nennt:
+
+* **Nennt die Allowlist die Datei, entscheidet die Allowlist den Besitz.** Ein Eintrag mit
+  `owner: "launcher"` macht die Datei zu einer Datei des Launchers, ein Eintrag mit
+  `owner: "player"` zu einer Datei des Spielers.
+* **Nennt die Allowlist die Datei nicht, entscheidet der Pfad.** Eine Datei, die die
+  Allowlist nicht kennt, gehoert dem Spieler - auch wenn sie im Mod-Cache des Launchers
+  liegt. Das ist der Fall, in dem der Launcher die Mod des offiziellen Packs und die Mod,
+  die der Spieler ueber den eingebauten Mod-Downloader installiert hat, im selben Cache
+  ablegt.
+
+**Die Regel ist absichtlich streng.** Eine Datei des Launchers, die der Client nicht
+erkennt, wird **gemeldet** - das ist eine Beschwerde, kein Verlust. Andersherum wuerde eine
+Datei durch die Allowlist rutschen und weder gesperrt noch gemeldet. Wenn der Administrator
+nach einem Update des offiziellen Packs eine Meldung ueber alle Mods sieht, ist die
+Allowlist veraltet und muss neu erzeugt werden.
+
+**Was der Server daraus macht:** Der Server arbeitet mit denselben Regeln. Er uebernimmt
+den Besitzer aus der Allowlist und aus dem Dateinamen - nicht aus der Behauptung des
+Clients. Eine Datei, die die Allowlist nicht nennt, wird als Besitz des Spielers
+gefuehrt, wenn der Client das sagt, und als Besitz der Installation, wenn der Client
+gar nichts dazu sagt. Ein gemeldeter Besitz des Launchers fuer eine Datei, die die
+Allowlist nicht nennt, wird **nicht** als Meldung gewertet - der Client koennte damit
+jede Datei als Launcher-Datei ausgeben.
+
+**Was der Client mit dem Fund macht:** Eine Datei des Spielers wird **gesperrt, aber
+nicht geloescht**: sie wird in `<name>.jar.disabled` umbenannt und beim naechsten Start
+nicht mehr geladen. Sie bleibt auf der Festplatte, damit der Spieler sie zurueckholen
+kann. Der Server arbeitet nur mit Audit und Sperren - er loescht keine Datei, weder auf
+dem Server noch bei den Spielern.
+
 * **`owner`** - wer die Datei verwaltet. Drei Werte:
   * `modpack` (Vorgabe): das ModPack besitzt die Datei. Der Client laedt sie aus
     `files/` bzw. von `url`, aktualisiert sie und ersetzt sie, wenn sie fehlt oder nicht mehr
@@ -591,6 +663,25 @@ Der Launcher laedt die lose JARs aus `<Instanz>/mods` **ohne jede Pruefung** - s
 sich wie eine Mod verhalten, die der Spieler selbst hinzugefuegt hat. Der Client ist damit
 das einzige, was einen Cheat-Client in diesem Ordner aufspueren kann.
 
+**Die Liste des Launchers enthaelt beides.** Die Meta-Datei, die der Launcher mit
+`fabric.addMods` uebergibt, enthaelt die Mods aus dem Cache des Launchers **und** die
+Mods des Spielers aus `<Instanz>/mods` — in einer einzigen Liste. Die Liste allein kann
+die beiden nicht unterscheiden; das kann nur der **Pfad**:
+
+* Der Mod-Cache des Launchers liegt **ausserhalb** des Spielverzeichnisses
+  (`<Launcher-Daten>/mod_cache` neben `<Launcher-Daten>/profiles`).
+* `<Instanz>/mods` liegt **innerhalb** des Spielverzeichnisses.
+
+Der Client wertet deshalb den Pfad aus und nicht die Liste: eine Datei der Launcher-Liste,
+die im Spielverzeichnis liegt, gehoert dem **Spieler** und wird gesperrt. Eine Datei
+ausserhalb gehoert dem **Launcher** und wird nur gemeldet. Wer diese Regel umkehrt,
+wuerde genau die Mods durchlassen, die man stoppen will.
+
+**Sperren heisst umbenennen, nicht loeschen.** Der Launcher nimmt nur Dateien, deren Name
+auf `.jar` endet (`collect_instance_root_mods`). Eine gesperrte Mod heisst deshalb
+`<name>.jar.disabled` — der Launcher laedt sie beim naechsten Start nicht mehr. Der
+Launcher selbst benutzt dieselbe Konvention, um eine Mod des Spielers zu parken.
+
 **Der Mod-Installer des Launchers ist dasselbe.** Eine Mod, die der Spieler ueber den
 Mod-Installer hinzufuegt, landet im flachen `<Instanz>/mods` und wird von dort geladen. Sie
 gehoert damit dem **Spieler**, nicht dem Launcher: der Client sperrt sie, wenn sie nicht
@@ -650,6 +741,23 @@ die Mods des Administrators. Zwei Dinge sind dabei leicht falsch gedacht:
 ModPacks. Sie kommen vom Launcher, nicht vom Client - also `"owner": "launcher"` **mit**
 `version` und `sha256`. Sie duerfen **kein** `file` nennen: der Client installiert sie
 nicht, und die Datei gehoert nicht ins ModPack-Repo.
+
+**Der Beleg fuer den Besitz - und warum der Pfad nicht reicht.** Im Mods-Ordner der
+Instanz liegen die Mods des Administrators **und** die Mods, die ein Spieler von Hand
+abgelegt hat. Der Pfad kann die beiden nicht unterscheiden. Und der Besitz des Launchers
+ist ein Schutz, der nie blockiert und nie meldet - ihn zu raten waere der gefaehrliche
+Rat: eine so geratene Datei wuerde nie gesperrt und nie gemeldet.
+
+Deshalb gibt es zwei Wege, und der zweite ist der belegte:
+
+| Weg | Was er tut | Wann |
+| --- | --- | --- |
+| `scripts/generate_allowlist.py --noriskpack <datei>` | liest `overrides/mods/` aus dem Archiv, markiert die Mods **dieser** Namen als `"owner": "launcher"` und alle anderen Mods des Mods-Ordners als `"owner": "player"` | der Administrator hat die `.noriskpack` |
+| die Seite **"Modpack"** im Admin-Menue (Minus-Taste) | schreibt `"owner": "player"` und sagt im Hinweis, dass der Besitzer auf `launcher` zu setzen ist, wenn es die eigene Mod aus der `.noriskpack` ist | der Administrator arbeitet im Spiel |
+
+Ohne den Beleg wird **nicht** geraten: der Entwurf nennt den Spieler als Besitzer und
+weist den Administrator darauf hin, was er zu pruefen hat. Eine Mod des Spielers, die so
+eingetragen wird, wird gesperrt - das ist die sichere Richtung.
 
 ### Mods ohne `sha256`
 
@@ -816,9 +924,26 @@ immer die UUID in die Datei.
 kann, ist ebenfalls eine leere Liste - nicht "alle duerfen".
 
 Die Rechte aus `admins.json` gelten fuer die **Server**-Aktionen. Das lokale
-Admin-Menue des Clients (Minus-Taste) ist davon getrennt: es zeigt die Daten des
-Clients und erlaubt die lokale Verwaltung (Pruefungen, Sperren zurueckholen,
-Handregeln) - diese Rechte braucht niemandem.
+Admin-Menue des Clients (Minus-Taste) zeigt die Daten des Clients und erlaubt die
+lokale Verwaltung (Pruefungen, Sperren zurueckholen, Handregeln).
+
+**Das Admin-Menue oeffnet nicht fuer jeden.** Es zeigt, welche Mods geladen sind und
+was der Server ueber den Spieler bekommen wuerde - das sind Angaben ueber die Maschine
+des Spielers. Duerfen oeffnen es nur:
+
+* die Spieler aus `allowed-usernames.json` - sie sind von den Pruefungen ausgenommen
+  und sehen deshalb den Zustand ihrer eigenen Maschine;
+* die Administratoren aus `admins.json` - sie entscheiden, was der Server mit einer
+  Meldung macht. Erkannt werden sie **ueber die UUID**; der Name reicht nur, wenn die
+  Liste ueberhaupt keine UUID nennt;
+* der Besitzer der Maschine, wenn er die Pruefungen auch fuer sich laufen laesst
+  (`checksForMe` in `admin.json` neben dem Cache der Mod - das ist eine lokale Datei,
+  die nur der Besitzer der Maschine schreiben kann).
+
+Fuer alle anderen bleibt das Menue zu. Sie sehen eine kurze Meldung, **keinen** Inhalt.
+Laesst sich die Konfiguration des ModPacks nicht lesen, bleibt das Menue ebenfalls zu:
+ohne die Listen der ausgenommenen Spieler und der Administratoren laesst sich niemand
+erkennen.
 
 ---
 

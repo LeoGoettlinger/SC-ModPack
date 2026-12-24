@@ -52,11 +52,15 @@ SHARED_FILES = [
     Path("Prompt.md"),
     Path("scripts/generate_allowlist.py"),
     Path("scripts/check_prompt.py"),
+    Path("scripts/test_generate_allowlist.py"),
+    Path("scripts/check_launcher.py"),
+    Path("scripts/test_check_launcher.py"),
 ]
 
 # Die Dateien des ModPack-Repos, die nicht angefasst werden.
 UNTOUCHED = [
     Path("secure-client/allowed-usernames.json"),
+    Path("secure-client/admins.json"),
     Path("secure-client/bans.json"),
     Path("secure-client/disabled-norisk-functions.json"),
     Path("secure-client/forced-configs"),
@@ -128,9 +132,6 @@ def generate_allowlist(instance: Path, repo: Path, args: argparse.Namespace) -> 
         str(output),
     ]
 
-    if args.noriskpack:
-        command += ["--noriskpack", str(args.noriskpack)]
-
     if args.resourcepacks:
         command += ["--resourcepacks", str(args.resourcepacks)]
 
@@ -167,9 +168,6 @@ def generate_allowlist_dry(instance: Path, args: argparse.Namespace) -> None:
             "--output",
             str(output),
         ]
-
-        if args.noriskpack:
-            command += ["--noriskpack", str(args.noriskpack)]
 
         if args.resourcepacks:
             command += ["--resourcepacks", str(args.resourcepacks)]
@@ -307,9 +305,6 @@ def main() -> int:
                         help="Resource-Pack-Ordner (Standard: <instance>/resourcepacks)")
     parser.add_argument("--shaders", type=Path, default=None,
                         help="Shader-Ordner (Standard: <instance>/shaderpacks)")
-    parser.add_argument("--noriskpack", type=Path, default=None,
-                        help="die .noriskpack des Administrators: nur die Mods aus dieser "
-                             "Datei werden aus der Instanz uebernommen")
     parser.add_argument("--blocked", type=str, default=None,
                         help="zusaetzliche Keywords fuer die Blockliste, kommagetrennt")
     parser.add_argument("--message", type=str, default=None,

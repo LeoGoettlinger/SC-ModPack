@@ -28,38 +28,31 @@ secure-client/
 | Datei | Stand |
 |---|---|
 | `main.json` | `server.address = play.samplecraft.net`, Port `25565` (SRV-Eintrag loest den Port auf) |
-| `allowlist.json` | 26 Eintraege: die Mod **selbst** (`secureclientadditions` 1.1.6, mit `url` + `sha256`), die 23 Mods des Packs `norisk-prod` und die beiden Nightly-Mods `nrc-mini` / `nrc-standalone` (MC 26.3 / Fabric), alle mit `url`. Jeder Eintrag nennt seinen **Besitzer** (`owner`). Zusaetzlich `kickOnNotAllowedMod: true` - der Hebel, mit dem der Server die Allowlist durchsetzt |
+| `allowlist.json` | 80 Mods: `secureclientadditions` 1.2.0, 23 Mods aus `norisk-prod`, die Nightly-Alternativen `nrc-mini` / `nrc-standalone` und 54 weitere Eintraege aus der Instanz. Dazu 26 Resource Packs, 21 Shader und 0 Agents. Die korrigierte Allowlist enthaelt keine `owner`-Felder; `optional` steht nur bei `secureclientadditions`, `nrc-mini` und `nrc-standalone`. `kickOnNotAllowedMod: true` |
 | `allowed-usernames.json` | `Sample_Craft` (Administrator, bleibt drin) |
 | `admins.json` | `Sample_Craft` mit seiner UUID - die Spieler, die auf dem Server handeln duerfen |
 | `disabled-norisk-functions.json` | leer - es wird aktuell **kein** NoRisk-Modul abgeschaltet |
 | `bans.json` | leer |
-| `files/` | leer - das offizielle Pack besteht nur aus Mods, siehe unten |
+| `files/` | 26 Resource Packs und 21 Shader unter den Pfaden aus ihren `file`-Feldern; keine offiziellen Mod-JARs |
 | `forced-configs/` | keine erzwungenen Configs |
 
-`sha256` fehlt bei den 25 NoRisk-Mods (nur die Mod selbst hat einen), weil die JARs in der
-Umgebung des letzten Laufs nicht erreichbar waren (`maven.norisk.gg` und `api.modrinth.com`
-gesperrt). Seit Mod-Version 1.1.3 hat das eine Folge: **ein Eintrag ohne Hash wird nicht
-heruntergeladen** - die Datei waere sonst ungeprueft im Spiel. Die 25 Eintraege sind damit
-derzeit wirkungslos (sie zeigen nur, was geholt werden *soll*), aber nicht schaedlich.
-Sobald der Generator wieder an die echten JARs kommt, traegt er ihre Hashes ein und die
-Eintraege werden wieder wirksam. Er findet sie im **Cache** (`.cache/norisk-pack`) beim
-Lauf ohne Instanzpfad und in `<Instanz>/mods/` beim Lauf mit Instanzpfad - nicht unter
-`secure-client/files/mods/`: dort landen nur Resource Packs und Shader, also die Dateien,
-die es nirgends anders gibt. Die Mods des Launchers gehoeren ihm, und der Client
-installiert sie nicht.
+Die 25 Mods des offiziellen Packs haben absichtlich keinen `sha256`: NoRisk liefert je
+Loader und Minecraft-Version unterschiedliche Baustufen. Die 54 zusaetzlichen Mod-Eintraege
+stammen aus der Instanz und haben jeweils einen Hash aus der JAR; sie nennen weder `url` noch
+`file`. Die 47 Dateien fuer Resource Packs und Shader liegen unter `files/resourcepacks/`
+beziehungsweise `files/shaders/` genau an den Pfaden ihrer `file`-Felder. Die offizielle
+Allowlist-Quelle wird im PR unveraendert uebernommen; ihre Felder werden nicht von Hand
+angepasst.
 
-### Die Allowlist entscheidet, nicht der Pfad
+### Die korrigierte Allowlist
 
-Der offizielle NoRisk-Launcher laedt die Mods des offiziellen Packs in seinen **Mod-Cache**
-und uebergibt sie dem Loader mit einer Listendatei (`fabric.addMods`). Die Mods, die ein
-Spieler selbst mit dem **eingebauten Mod-Downloader** installiert, landen in **denselben**
-Cache und in **dieselbe** Listendatei. Der Pfad kann die beiden nicht unterscheiden.
+Der offizielle NoRisk-Launcher und sein eingebauter Mod-Downloader koennen Dateien in
+Cache- und Instanzordnern ablegen. Der Pfad allein beweist nicht, wer eine Datei verwaltet.
 
-Deshalb ist der `owner` in der Allowlist das entscheidende Feld: **nur** ein Eintrag mit
-`owner: "launcher"` ist eine offizielle Mod des Launchers. Alles andere gehoert dem Spieler
-und wird gemeldet - der Server entfernt den Spieler dann. Die Datei im Cache wird dabei
-**nicht** umbenannt: der Launcher wuerde sie beim naechsten Start ohnehin wieder
-herunterladen.
+Die korrigierte `allowlist.json` enthaelt absichtlich **keine `owner`-Felder**. Herkunft wird
+in dieser Datei nicht behauptet; `owner`-Werte duerfen nicht nachtraeglich aus Dateinamen
+oder Pfaden erraten und hinzugefuegt werden. Fuer weitere Aenderungen ist die korrigierte
+Quelldatei massgeblich.
 
 **Fuer den Betrieb wichtig:** bekommt das offizielle Pack eine neue Mod, die diese
 Allowlist noch nicht kennt, werden die Spieler entfernt, bis die Allowlist neu erzeugt
@@ -70,25 +63,18 @@ Fabric** genau die **23** Mods, die diese Allowlist nennt. `nrc-mixin-bootstrap`
 `optifine` stehen zwar im Pack, haben aber **keine** Kompatibilitaet fuer 26.3 - sie
 werden bei `norisk-prod` gar nicht installiert.
 
-> **Warum das dringend war:** Auf `main` stand hier noch `1.1.1`. Ein Client auf 1.1.3 haette
-> sich damit auf die alte JAR **zurueckgestuft** - und genau die konnte sich beim
-> Selbst-Update selbst loeschen. Die Allowlist nennt die Version, die der Client haben soll,
-> nicht umgekehrt.
-
-> **Keine Version aus dem Pack eintragen.** Die Build-IDs aus der Tabelle in `Prompt.md`
-> (`bAZQdGpg`, `26.4.4986007-working+fabric.26.3`) sind IDs des Launchers, nicht
-> Mod-Versionen. Der Client vergleicht `version` mit dem `fabric.mod.json` der installierten
-> Mod - eine Build-ID wuerde als Verletzung gelten und **alle Mods loeschen**. Entweder
-> `version: ""` (dann wird nichts geprueft) oder die Version aus dem JAR zusammen mit
-> `versionFromJar: true`.
+> **Keine Version aus dem Pack eintragen.** Build-IDs des Launchers sind keine Mod-Versionen.
+> Eine gesetzte Version muss aus dem `fabric.mod.json` stammen und mit
+> `versionFromJar: true` markiert sein. Falsche Eintraege loesen eine Abweichungsmeldung aus;
+> der Server veraendert oder loescht keine Dateien.
 
 ## Stand des NoRisk-Packs
 
-Der Generator liest das Pack `norisk-prod` aus `nrc-configs`. Am 2026-12-14 hat NoRisk
-`entityculling` und `moreculling` aus allen Packs entfernt und die `nrc-*`-Builds
-erneuert (ausserdem einen neuen Sodium-Build `WpLMZKBh`). Ein Lauf von
-`generate_allowlist.py` hat das uebernommen: 23 Mods aus dem Pack, dazu die Mod selbst
-und die beiden Nightly-Mods.
+Der offizielle Pack-Teil der Allowlist entspricht `norisk-prod` fuer MC 26.3 / Fabric:
+23 Produktionsmods plus die Alternativen `nrc-mini` und `nrc-standalone`. Zusaetzlich stehen
+die Mod selbst und 54 weitere Mods aus der Instanz in der korrigierten Datei. Die 25
+Launcher-Pack-Eintraege haben absichtlich keine festgeschriebene Version oder SHA-256,
+weil der Launcher je Loader und Minecraft-Version unterschiedliche Builds liefern kann.
 
 ## Die Mod aktualisiert sich selbst
 
@@ -99,12 +85,12 @@ die Mod als **erster** Eintrag in `secure-client/allowlist.json`:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.1.8",
+  "version": "1.2.0",
   "versionFromJar": true,
-  "sha256": "01dd67e4c4779bed82f81f765a32e9589d9495a8b97f3bfd221417e9949e1aad",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.1.8/secure-client-additions-1.1.8.jar",
-  "target": "secure-client-additions-1.1.8.jar",
-  "owner": "modpack"
+  "sha256": "61a1759556f2d3c20e1e21fb1c8757d18cc559ea20de2af068fa19454b3c3581",
+  "target": "secure-client-additions-1.2.0.jar",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.0/secure-client-additions-1.2.0.jar",
+  "optional": true
 }
 ```
 
@@ -127,54 +113,35 @@ Ein Hash passt immer nur zu **einer** Version - mit dem Hash eines alten Release
 der Client die Datei und macht kein Update. `scripts/update_modpack.py` pflegt den Eintrag
 automatisch.
 
-## Allowlist erzeugen
+## Allowlist verwalten
 
-Die Allowlist wird **nicht von Hand** gepflegt, sondern aus dem offiziellen NoRisk-Pack erzeugt:
+`secure-client/allowlist.json` ist die freizugebende Liste. Der aktuelle Stand wurde als
+korrigierte Datei aus dem Secure-Client-Repo uebernommen; bestehende SHA-256-Werte,
+Adressen und Eintraege werden nicht durch einen unkontrollierten Generator-Lauf ersetzt.
+
+Die Skripte koennen weiterhin beim Erzeugen und Pruefen helfen:
 
 ```bash
 python3 scripts/generate_allowlist.py
+python3 scripts/check_prompt.py secure-client --strict
 ```
 
-Das Skript laedt das Pack `norisk-prod` fuer Minecraft **26.3** mit **Fabric** aus
-<https://github.com/NoRiskClient/nrc-configs>, loest je Mod die Download-Adresse auf
-(Maven bei den `nrc-*`-Mods, Modrinth bei den uebrigen) und schreibt
-`secure-client/allowlist.json` mit `url` und `target` je Mod.
+Der Generator liest das offizielle Pack `norisk-prod` fuer Minecraft **26.3** mit
+**Fabric** sowie optional eine installierte Instanz. Nach jedem Generator-Lauf den Diff
+pruefen, damit die korrigierte Allowlist und ihre Eintraege erhalten bleiben.
 
-Nicht erreichbare Hosts werden uebersprungen, nicht abgebrochen - der Lauf dauert dann
-ein paar Minuten, weil je Adresse erst das Zeitlimit ablaeuft.
+## Dateien im Repo
 
-Alternativ (oder ohne Netz) liest das Skript eine installierte NoRisk-Instanz:
+Die 25 Eintraege des offiziellen Produktions- und Nightly-Packs nennen Download-Adressen;
+die JARs selbst bleiben ausserhalb dieses Repos. Die 54 zusaetzlichen Instanz-Mods sind
+entsprechend der korrigierten Allowlist eingetragen und werden hier nicht als JAR abgelegt.
 
-```bash
-python3 scripts/generate_allowlist.py ~/.local/share/PrismLauncher/instances/noriskclient/new
-```
+Die 26 Resource Packs und 21 Shader werden dagegen als Dateien in `secure-client/files/`
+mit SHA-256 gefuehrt. Ihre Pfade muessen exakt den jeweiligen `file`-Feldern entsprechen.
 
-Nur die Download-Adressen ansehen, ohne etwas zu schreiben:
-
-```bash
-python3 scripts/generate_allowlist.py --no-download
-```
-
-## Warum die Mods nicht im Repo liegen
-
-Die Mods des offiziellen Packs stehen **mit ihrer Adresse** in der Allowlist, nicht als JAR.
-Sie gehoeren dem **Launcher** (`owner: "launcher"`): der offizielle Launcher laedt sie in
-seinen `mod_cache` und gibt sie von dort an den Loader. Der Client installiert sie nicht -
-zwei Kopien derselben Mod lassen das Spiel nicht starten, und der Launcher darf seine
-Dateien jederzeit aktualisieren. Er **prueft** sie nur: nach dem Namen, und nach `version`
-und `sha256`, wenn der Eintrag sie nennt.
-
-Vorteile: das Repo bleibt klein, und die Mods sind immer die des offiziellen Packs.
-
-Unter `secure-client/files/` landet nur, was es nirgends anders gibt. Das offizielle Pack
-`norisk-prod` besteht **ausschliesslich aus Mods** - es enthaelt **keine** Resource Packs und
-**keine** Shader. Erst ein Lauf mit einem Instanzpfad legt solche Dateien unter `files/` ab.
-
-## Der Client laedt immer alles neu
-
-Fehlt eine erlaubte Datei im Spielverzeichnis oder hat sie einen anderen Inhalt als in der
-Allowlist angegeben, wird sie ersetzt und das Spiel neu gestartet. Nach einem Reset werden
-die Dateien genauso wiederhergestellt.
+`restoreMissingFiles: true` erlaubt dem Client, vom ModPack verwaltete Dateien aus `files/`
+oder von einer gesetzten `url` wiederherzustellen. Der Server protokolliert und straft;
+er schreibt, benennt, sperrt oder loescht keine Dateien.
 
 ## Basis-URL
 
@@ -202,15 +169,9 @@ Ueberschreiben laesst sich die Basis-URL auf Client-Seite:
   Spieler ueber den Mod-Installer hinzufuegt, landet im flachen `<Instanz>/mods` und wird
   von dort geladen. Sie gehoert damit dem **Spieler**: steht sie nicht in der Allowlist,
   wird sie gesperrt und der Spieler wird vom Server hinausgeworfen.
-* **Jeder Eintrag nennt seinen Besitzer** (`owner`), und der Besitzer entscheidet, was
-  passiert:
-  * `modpack` (Vorgabe) - das ModPack besitzt die Datei: der Client laedt, aktualisiert
-    und ersetzt sie.
-  * `launcher` - der offizielle Launcher des Spielers besitzt die Datei: der Client
-    installiert sie **nicht** (zwei Kopien derselben Mod verhindern den Start), prueft sie
-    aber weiterhin. Ein Eintrag des Launchers nennt **kein** `file`.
-  * `player` - der Spieler besitzt die Datei: der Client installiert sie nicht, ersetzt sie
-    nicht und stellt sie nicht wieder her - er meldet sie nur.
+* Die korrigierte Allowlist enthaelt **keine `owner`-Felder**. Das ist beabsichtigt; keine
+  Besitzerangaben aus einem Dateipfad ableiten oder von Hand ergaenzen.
+* `optional` ist nur bei `secureclientadditions`, `nrc-mini` und `nrc-standalone` gesetzt.
 * **Ein Agent stoppt das Spiel immer.** Er laeuft bereits im Prozess, eine umbenannte Datei
   nimmt ihn nicht heraus. Liegt seine Datei ausserhalb des Spiels, gehoert sie der
   Installation und darf nicht angefasst werden - das Spiel wird trotzdem gestoppt.
@@ -221,9 +182,8 @@ Ueberschreiben laesst sich die Basis-URL auf Client-Seite:
   Bindestriche). Deshalb stehen dort nur eindeutige Clientnamen - ein kurzes oder
   allgemeines Wort wuerde normale Mods mitreffen.
 * `resourcePacks` und `shaders` sind **Positivlisten**: ist die Allowlist gelesen und die
-  Liste leer, ist in der Kategorie **nichts erlaubt**. Ist das Repository nicht erreichbar,
-  wird nichts geprueft und nichts gesperrt. Das offizielle Pack besteht nur aus Mods und
-  enthaelt weder Packs noch Shader - die Listen bleiben deshalb leer.
+  Liste leer, ist in der Kategorie **nichts erlaubt**. Der aktuelle Stand erlaubt 26 Resource
+  Packs und 21 Shader; die Dateien liegen unter den Pfaden aus ihren `file`-Feldern.
 * `agents` ist eine **Sonderliste**: ist sie leer, ist **jede** Injection verboten.
 * Benutzernamen aus `allowed-usernames.json` werden von **allen** Pruefungen ausgenommen.
 * `restoreMissingFiles` (Standard `true`) laedt erlaubte Dateien nach, wenn sie fehlen oder

@@ -1,32 +1,23 @@
-# Dateien des ModPacks
+# Referenzdateien des ModPacks
 
-Dieser Ordner enthaelt die Dateien, die der **Secure Client Additions**-Client nach einem Reset
-wieder herunterlaed, wenn eine erlaubte Mod, ein Resource Pack oder ein Shader fehlt oder einen
-anderen SHA-256 Hash hat.
+`files/` enthaelt Referenzdateien fuer die Allowlist. **Der Client laedt daraus nichts nach**
+und ersetzt keine Dateien. Fehlt eine erlaubte Datei im Spiel oder stimmt ihr SHA-256 nicht,
+meldet der Client die Abweichung; der Betreiber bzw. Spieler muss sie selbst beheben.
 
-Die Zuordnung erfolgt ueber das Feld `file` in `allowlist.json`:
+## Zuordnung
 
-```json
-{
-  "mods": [
-    {
-      "id": "sodium",
-      "name": "Sodium",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "file": "files/mods/sodium-0.6.0.jar",
-      "target": "sodium-0.6.0.jar"
-    }
-  ]
-}
-```
+Der relative Pfad aus dem `file`-Feld eines Allowlist-Eintrags zeigt auf die Referenzdatei
+unter `secure-client/`:
 
-| Feld | Bedeutung |
-|---|---|
-| `file` | Pfad zu dieser Datei im ModPack-Repo. |
-| `target` | Dateiname im Zielordner (`mods/`, `resourcepacks/`, `shaderpacks/`). Standard ist der Name aus `file`. |
+| Allowlist-Liste | Repository-Pfad | Spielordner |
+|---|---|---|
+| `resourcePacks` | `files/resourcepacks/<Dateiname>` | `<gameDir>/resourcepacks/` |
+| `shaders` | `files/shaders/<Dateiname>` | `<gameDir>/shaderpacks/` |
 
-Der Zielordner ergibt sich aus der Liste, in der der Eintrag steht:
+Der SHA-256 im Eintrag muss zum exakten Inhalt der Referenzdatei passen. Dateinamen und
+Pfade muessen exakt dem `file`-Feld entsprechen; Dateien nicht umbenennen. Der Checker
+prueft, dass jede referenzierte Datei vorhanden ist.
 
-* `mods` -> `<gameDir>/mods/`
-* `resourcePacks` -> `<gameDir>/resourcepacks/`
-* `shaders` -> `<gameDir>/shaderpacks/`
+Die Mods werden nicht als JARs in `files/` abgelegt. Offizielle Mods werden ueber ihre
+`url` dokumentiert; der Client laedt sie nicht von dort. Die einzige Ausnahme fuer einen
+Download ist das Selbst-Update von Secure Client Additions aus dem eigenen Allowlist-Eintrag.

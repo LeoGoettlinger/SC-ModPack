@@ -457,10 +457,10 @@ Adresse aus der Allowlist:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.2.1",
-  "sha256": "961827f95d4680980d17e34af0e382e1155f9f3a8d7190a5c12782a177357387",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.1/secure-client-additions-1.2.1.jar",
-  "target": "secure-client-additions-1.2.1.jar"
+  "version": "1.2.2",
+  "sha256": "fa89516b084091444b42dbb86230aa21e216a798102c6060b17ca8c325f91d33",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.2/secure-client-additions-1.2.2.jar",
+  "target": "secure-client-additions-1.2.2.jar"
 }
 ```
 
@@ -709,9 +709,12 @@ Report eine nicht erlaubte Injection nennt. Entfernen muss der Spieler die Angab
 in den Startoptionen des Launchers. Das Spiel **startet** dabei weiter; gestoppt wird es
 durch einen Agenten-Fund nicht.
 
-**Wichtig:** Ein Agent, der ausserhalb des Spielverzeichnisses liegt, ist eine Angabe der
-Installation (zum Beispiel des Launchers) - als solcher wird er nicht als Verstoss gemeldet.
-Soll ein Agent erlaubt sein, gehoert er mit echtem SHA-256 in `agents`.
+**Wichtig:** Wo die Datei eines Agenten liegt, entscheidet nichts - auch ein Agent
+ausserhalb des Spielverzeichnisses wird gemeldet, wenn er nicht in `agents` steht. Soll
+eine Agent-**Datei** erlaubt sein, gehoert sie mit vollem Dateinamen in `agents`, fuer
+den Vergleich des Inhalts mit echtem SHA-256. Ein Eintrag **nur mit Namen** erlaubt
+genau die Angabe ohne Datei mit diesem Namen - die Konfigurationsoption `log4j` des
+Launchers. Eine Datei gleichen Stammes (`log4j.jar` zu `log4j`) ist damit nicht erlaubt.
 
 Zusaetzlich schliesst der Client beim Start den Sockel des Attach-Mechanismus der JVM. Damit
 kann von aussen kein Agent mehr in das laufende Spiel geladen werden. Preis: `jcmd` und

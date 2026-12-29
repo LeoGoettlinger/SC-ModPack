@@ -44,11 +44,11 @@
     {
       "id": "secureclientadditions",
       "name": "Secure Client Additions",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "versionFromJar": true,
-      "sha256": "61a1759556f2d3c20e1e21fb1c8757d18cc559ea20de2af068fa19454b3c3581",
-      "target": "secure-client-additions-1.2.0.jar",
-      "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.0/secure-client-additions-1.2.0.jar",
+      "sha256": "961827f95d4680980d17e34af0e382e1155f9f3a8d7190a5c12782a177357387",
+      "target": "secure-client-additions-1.2.1.jar",
+      "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.1/secure-client-additions-1.2.1.jar",
       "optional": true
     },
     {
@@ -838,12 +838,6 @@
       "file": "files/shaders/ComplementaryReimagined_r5.10.1.zip"
     },
     {
-      "name": "ComplementaryReimagined_r5.6.1.zip.txt",
-      "sha256": "7366674ce1eed51861529dafd86d179b3de7d68288b02cd17a9075e32e1c95c5",
-      "target": "ComplementaryReimagined_r5.6.1.zip.txt",
-      "file": "files/shaders/ComplementaryReimagined_r5.6.1.zip.txt"
-    },
-    {
       "name": "CTR-VCR_v1.4.5.zip",
       "sha256": "9238d06b2ef365d9c0801e5f8bc8b642dabfc133912da90d7e6f7efc4a89e95a",
       "target": "CTR-VCR_v1.4.5.zip",
@@ -922,7 +916,13 @@
       "file": "files/shaders/Spooklementary_v2.0.4.zip"
     }
   ],
-  "agents": [],
+  "agents": [
+    {
+      "name": "log4j",
+      "version": "",
+      "sha256": ""
+    }
+  ],
   "blockedKeywords": [
     "wurst",
     "liquidbounce",

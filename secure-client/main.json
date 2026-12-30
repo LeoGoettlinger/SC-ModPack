@@ -9,7 +9,7 @@
     "Ein SRV-Eintrag greift bei Minecraft nur, solange server.port 25565 ist."
   ],
   "server": {
-    "address": "play.samplecraft.net",
+    "address": "kaelte-3.nova-networks.de",
     "port": 25565,
     "label": "Server Spielen"
   },

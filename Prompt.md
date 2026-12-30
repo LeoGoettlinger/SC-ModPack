@@ -457,10 +457,10 @@ Adresse aus der Allowlist:
 {
   "id": "secureclientadditions",
   "name": "Secure Client Additions",
-  "version": "1.2.2",
-  "sha256": "fa89516b084091444b42dbb86230aa21e216a798102c6060b17ca8c325f91d33",
-  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.2/secure-client-additions-1.2.2.jar",
-  "target": "secure-client-additions-1.2.2.jar"
+  "version": "1.2.3",
+  "sha256": "6bc98ee576d115d703a24e9a31667fad455b2f7b7476df8f5f6d7dd6a66f0c69",
+  "url": "https://github.com/LeoGoettlinger/Secure-Client/releases/download/v1.2.3/secure-client-additions-1.2.3.jar",
+  "target": "secure-client-additions-1.2.3.jar"
 }
 ```
 
@@ -583,10 +583,11 @@ enthaelt. Der Client vergleicht die Namen nach drei Regeln:
 | nur die **Baustufe** | `sodium-WpLMZKBh.jar` und `sodium-Q5eO2uNw.jar` | ja |
 | nur die **Build-Nummer in der Mitte** | `nrc-client-26.4.6297484-working+fabric.26.3.jar` und `nrc-client-26.4.6351046-working+fabric.26.3.jar` | ja |
 | eine **Version oder mc-Angabe statt der Baustufe** | `sodium-WpLMZKBh.jar` und `sodium-mc26.3-0.9.4-fabric.jar` | ja |
+| eine **Version mit Anhang** (`+...`) | `fabric-language-kotlin-SKW1BTL3.jar` und `fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar` | ja |
 | ein **Wort** | `sodium-evil.jar` und `sodium-WpLMZKBh.jar` | **nein** |
 | die **Form** | `sodium.jar` und `sodium-WpLMZKBh.jar` | **nein** |
 
-* Eine **Version** ist ein Teil, der mit einer Ziffer beginnt: `0.6.0`, `26.3`.
+* Eine **Version** ist ein Teil, der mit einer Ziffer beginnt: `0.6.0`, `26.3`. Hinter einem `+` darf ein Anhang stehen (`1.14.4+kotlin.2.5.0`) - er gehoert zur Version dazu.
 * Eine **Baustufe** ist ein Teil aus **genau acht Zeichen** mit gemischten Gross- und
   Kleinbuchstaben - so sehen die Build-Ids von Modrinth aus (`WpLMZKBh`, `Q5eO2uNw`,
   `kyy7dbrZ`). Ein Wort ist **keine** Baustufe: `client` in `nrc-client` ist ein Wort,
